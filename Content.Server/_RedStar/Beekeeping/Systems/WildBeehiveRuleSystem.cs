@@ -75,7 +75,7 @@ public sealed partial class WildBeehiveRuleSystem : StationEventSystem<WildBeehi
 
         // Like any swarm, it lives on plants if there are any near a vent it can nest by; with none it hunts, out of
         // the quietest such vent. With nothing to feed on anywhere, no swarm comes: the hive would only sit there.
-        var nests = _swarms.NestExits(_vents, queenData.NestRange, grid, queenData.NestParents);
+        var nests = _swarms.NestExits(_vents, queenData.NestRange, grid, queenData.NestParents, requireClosed: true);
         EntityUid exit;
         BeehiveDiet diet;
         if (_swarms.RichestExit(nests, hiveData.DietRange) is { } plantExit)

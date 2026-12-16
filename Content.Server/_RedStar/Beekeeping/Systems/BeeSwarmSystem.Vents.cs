@@ -63,10 +63,14 @@ public sealed partial class BeeSwarmSystem
         }
 
         if (_ventCandidates.Count == 0)
+        {
+            _networkCache.Clear();
             return null;
+        }
 
         var entry = _random.Pick(_ventCandidates);
         var exits = CachedNetwork(entry)!.FindAll(other => other != entry.Owner);
+        _networkCache.Clear();
         return (entry.Owner, _random.Pick(exits), exits);
     }
 
@@ -108,12 +112,15 @@ public sealed partial class BeeSwarmSystem
     /// Of the given exits, those with a place to nest near them.
     /// </summary>
     public List<EntityUid> NestExits(List<EntityUid> exits, float range, EntityUid grid,
-        IReadOnlyCollection<EntProtoId>? nestParents = null)
+        IReadOnlyCollection<EntProtoId>? nestParents = null, bool requireClosed = false)
     {
+        // No swarm changes its reservation during this synchronous search. Only the final
+        // destination needs a random choice among the reachable storages.
+        CollectReservations(null);
         var nest = new List<EntityUid>();
         foreach (var vent in exits)
         {
-            if (PickNestStorage(vent, range, grid, _transform.GetMapCoordinates(vent), nestParents: nestParents) != null)
+            if (FindNest(vent, range, grid, _transform.GetMapCoordinates(vent), 0f, nestParents, requireClosed, true) != null)
                 nest.Add(vent);
         }
 
@@ -185,15 +192,6 @@ public sealed partial class BeeSwarmSystem
 
         FindNetworkVents((entry, pump));
         return QuietestExit(new List<EntityUid>(_ventExits), radius);
-    }
-
-    /// <summary>
-    /// Every other vent pump of the entry's network a bee could come out of: not welded, on the same map. A new list.
-    /// </summary>
-    public List<EntityUid> NetworkExits(Entity<GasVentPumpComponent> entry)
-    {
-        FindNetworkVents(entry);
-        return new List<EntityUid>(_ventExits);
     }
 
     /// <summary>

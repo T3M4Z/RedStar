@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._RedStar.Beekeeping.Components;
@@ -92,8 +93,18 @@ public sealed class SwarmVentTest : GameTest
             Assert.That(new[] { entry, exit }, Does.Contain(route.Value.Exit));
             Assert.That(route.Value.Entry, Is.Not.EqualTo(route.Value.Exit));
 
+            var vents = server.System<BeeVentSystem>();
+            var routes = new List<(EntityUid Entry, EntityUid Exit, MapCoordinates Position)>();
+            vents.HuntRoutes(hive, origin, 12f, 12f, routes);
+            Assert.That(routes, Has.Count.EqualTo(2));
+            foreach (var path in routes)
+                Assert.That(vents.Connected(path.Entry, path.Exit), Is.True);
+
             // Welding one end shuts the route.
             server.EntMan.GetComponent<WeldableComponent>(exit).IsWelded = true;
+            Assert.That(vents.Connected(entry, exit), Is.False);
+            vents.HuntRoutes(hive, origin, 12f, 12f, routes);
+            Assert.That(routes, Is.Empty);
             Assert.That(server.System<BeeSwarmSystem>().FindSwarmVentRoute(hive, grid, origin, 12f), Is.Null);
         });
     }

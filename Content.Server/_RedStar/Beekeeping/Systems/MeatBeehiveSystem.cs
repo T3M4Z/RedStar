@@ -5,7 +5,6 @@ using Content.Shared._RedStar.Beekeeping.Components;
 using Content.Shared._RedStar.Beekeeping.Data;
 using Robust.Shared.Player;
 using Robust.Shared.Map.Components;
-using Content.Shared.Tools.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Examine;
@@ -51,12 +50,10 @@ namespace Content.Server._RedStar.Beekeeping.Systems;
 /// </summary>
 public sealed partial class MeatBeehiveSystem : EntitySystem
 {
-    [Dependency] private WeldableSystem _weldable = default!;
     [Dependency] private BeeQueenSystem _queen = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private BeeErrandSystem _errands = default!;
     [Dependency] private AngryBeehiveSystem _angry = default!;
-    [Dependency] private BeeSwarmSystem _swarm = default!;
     [Dependency] private BeehiveSystem _hive = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedPopupSystem _popup = default!;

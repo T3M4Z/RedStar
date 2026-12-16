@@ -201,6 +201,7 @@ public sealed class WildBeehiveEventTest : GameTest
     [TestCase("meat-limit")]
     [TestCase("not-a-locker")]
     [TestCase("welded")]
+    [TestCase("open-locker")]
     [TestCase("wild-limit")]
     [TestCase("active-limit")]
     public async Task EventSkipsAStationThatCannotHostAHive(string reason)
@@ -221,7 +222,9 @@ public sealed class WildBeehiveEventTest : GameTest
             var grid = map.Grid.Owner;
             var vent = entities.SpawnEntity("GasVentPump", At(grid, 0, 0));
             // A pet carrier also lets its occupant break out, but it is no locker or crate.
-            entities.SpawnEntity(reason == "not-a-locker" ? "PetCarrier" : "ClosetMaintenance", At(grid, 2, 0));
+            var nest = entities.SpawnAttachedTo(reason == "not-a-locker" ? "PetCarrier" : "ClosetMaintenance", At(grid, 2, 0));
+            if (reason == "open-locker")
+                server.System<EntityStorageSystem>().OpenStorage(nest);
             // With no plants a swarm would hunt: the meat limit leaves it nothing to live on.
             if (reason == "meat-limit")
                 entities.SpawnEntity("MobHuman", At(grid, -2, 0));

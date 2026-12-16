@@ -357,6 +357,25 @@ public sealed partial class BeeSwarmSystem : EntitySystem
     public EntityUid? PickNestStorage(EntityUid origin, float range, EntityUid grid, MapCoordinates hiveMap,
         float quietRadius = 0f, IReadOnlyCollection<EntProtoId>? nestParents = null)
     {
+        CollectReservations(origin);
+        return FindNest(origin, range, grid, hiveMap, quietRadius, nestParents,
+            HasComp<WildBeehiveEventSwarmComponent>(origin), false);
+    }
+
+    private void CollectReservations(EntityUid? except)
+    {
+        _swarmTargets.Clear();
+        var swarms = EntityQueryEnumerator<BeeSwarmComponent>();
+        while (swarms.MoveNext(out var uid, out var swarm))
+        {
+            if (uid != except && swarm.Storage is { } target && !TerminatingOrDeleted(uid))
+                _swarmTargets.Add(target);
+        }
+    }
+
+    private EntityUid? FindNest(EntityUid origin, float range, EntityUid grid, MapCoordinates hiveMap,
+        float quietRadius, IReadOnlyCollection<EntProtoId>? nestParents, bool requireClosed, bool firstOnly)
+    {
         _nestStorages.Clear();
         _lookup.GetEntitiesInRange(hiveMap, range, _nestStorages);
         if (_nestStorages.Count == 0)
@@ -364,19 +383,12 @@ public sealed partial class BeeSwarmSystem : EntitySystem
 
         _hivesNear.Clear();
         _lookup.GetEntitiesInRange(hiveMap, range + 1f, _hivesNear);
-        _swarmTargets.Clear();
-        var swarms = EntityQueryEnumerator<BeeSwarmComponent>();
-        while (swarms.MoveNext(out var uid, out var swarm))
-        {
-            if (uid != origin && swarm.Storage is { } target)
-                _swarmTargets.Add(target);
-        }
-
         _storageCandidates.Clear();
         foreach (var storage in _nestStorages)
         {
             var xform = Transform(storage);
-            if (xform.GridUid != grid ||
+            if (xform.GridUid != grid || TerminatingOrDeleted(storage) ||
+                requireClosed && storage.Comp.Open ||
                 nestParents is { Count: > 0 } && !MadeFrom(storage, nestParents) ||
                 _container.IsEntityInContainer(storage) ||
                 storage.Comp.Contents.ContainedEntities.Count >= storage.Comp.Capacity ||
@@ -385,6 +397,9 @@ public sealed partial class BeeSwarmSystem : EntitySystem
             {
                 continue;
             }
+
+            if (firstOnly)
+                return storage.Owner;
 
             _storageCandidates.Add(storage);
         }
@@ -585,7 +600,22 @@ public sealed partial class BeeSwarmSystem : EntitySystem
             return;
         }
 
-        if (HasComp<WildBeehiveEventSwarmComponent>(swarm))
+        var eventSwarm = HasComp<WildBeehiveEventSwarmComponent>(swarm);
+        if (swarm.Comp.Diet == BeehiveDiet.Meat &&
+            _meat.CountMeatHives(xform.MapUid, swarm) >= _cfg.GetCVar(BeekeepingCVars.MeatHiveLimit))
+        {
+            if (eventSwarm)
+            {
+                Del(wild);
+                DropSwarmQueen(swarm);
+                return;
+            }
+
+            // The limit or the map may have changed during flight.
+            swarm.Comp.Diet = BeehiveDiet.Plants;
+        }
+
+        if (eventSwarm)
         {
             // The station announcement promises a populated hive in a locker or crate.
             if (swarm.Comp.Storage is not { } nest ||
@@ -597,8 +627,6 @@ public sealed partial class BeeSwarmSystem : EntitySystem
                 Transform(nest).GridUid != xform.GridUid ||
                 StorageContainsHive(storageComp) ||
                 !_hive.HasRoomForQueen((wild, wildComp)) ||
-                (swarm.Comp.Diet == BeehiveDiet.Meat &&
-                 _meat.CountMeatHives(xform.MapUid, swarm) >= _cfg.GetCVar(BeekeepingCVars.MeatHiveLimit)) ||
                 !_entityStorage.Insert(wild, nest, storageComp))
             {
                 Del(wild);
@@ -621,7 +649,7 @@ public sealed partial class BeeSwarmSystem : EntitySystem
             return;
         }
 
-        if (!HasComp<WildBeehiveEventSwarmComponent>(swarm) &&
+        if (!eventSwarm &&
             swarm.Comp.Storage is { } storage &&
             !TerminatingOrDeleted(storage) &&
             TryComp<EntityStorageComponent>(storage, out var ordinaryStorage) &&

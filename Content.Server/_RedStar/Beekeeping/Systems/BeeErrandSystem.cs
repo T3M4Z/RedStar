@@ -45,6 +45,8 @@ public sealed partial class BeeErrandSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private BeeSwarmSystem _swarms = default!;
+    [Dependency] private BeeVentSystem _vents = default!;
     [Dependency] private WeldableSystem _weldable = default!;
 
     private const float DefaultShrinkTime = 0.6f;
@@ -169,7 +171,12 @@ public sealed partial class BeeErrandSystem : EntitySystem
         errand.VentEntry = null;
         errand.VentExit = null;
         if (TryComp<BeeSwarmComponent>(uid, out var swarm))
+        {
             swarm.VentExit = null;
+            // A broken route is not an arrival. Search locally with a running queen lifetime.
+            if (swarm.Storage == null && !swarm.Scatter)
+                _swarms.SetSearching((uid, swarm), true);
+        }
     }
 
     /// <summary>
@@ -232,7 +239,7 @@ public sealed partial class BeeErrandSystem : EntitySystem
         {
             if (errand.VentEntry != null && !errand.PipedOut)
             {
-                if (OpenVent(errand.VentEntry) is { } entry)
+                if (errand.VentEntry is { } entry && _vents.Connected(entry, errand.VentExit))
                     DiveInto(bee, BeeErrandAct.Pipe, entry);
                 else
                     ClearRoute(uid, errand);
@@ -246,7 +253,7 @@ public sealed partial class BeeErrandSystem : EntitySystem
 
         if (errand.VentExit != null && errand.PipedOut && !errand.PipedBack)
         {
-            if (OpenVent(errand.VentExit) is { } exit)
+            if (errand.VentExit is { } exit && _vents.Connected(exit, errand.VentEntry))
                 DiveInto(bee, BeeErrandAct.Pipe, exit);
             else
                 ClearRoute(uid, errand);
@@ -380,7 +387,8 @@ public sealed partial class BeeErrandSystem : EntitySystem
                 StartStep(bee, BeeErrandAct.Pipe, BeeFlightSize.Hidden, PipeTime(comp), 1);
                 return HTNOperatorStatus.Continuing;
             case 1:
-                if (OpenVent(outward ? comp.VentExit : comp.VentEntry) is not { } exit)
+                if (!_vents.Connected(comp.VentEntry, comp.VentExit) ||
+                    (outward ? comp.VentExit : comp.VentEntry) is not { } exit)
                 {
                     QueueDel(bee);
                     return HTNOperatorStatus.Failed;

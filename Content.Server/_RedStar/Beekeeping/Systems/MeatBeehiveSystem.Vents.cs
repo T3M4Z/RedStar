@@ -1,4 +1,3 @@
-using Content.Server.Atmos.Piping.Unary.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared._RedStar.Beekeeping.Components;
 using Robust.Shared.Map;
@@ -11,8 +10,9 @@ namespace Content.Server._RedStar.Beekeeping.Systems;
 /// </summary>
 public sealed partial class MeatBeehiveSystem
 {
-    private readonly HashSet<Entity<GasVentPumpComponent>> _huntVents = new();
-    private readonly List<Entity<GasVentPumpComponent>> _routeEntries = new();
+    [Dependency] private BeeVentSystem _vents = default!;
+
+    private readonly List<(EntityUid Entry, EntityUid Exit, MapCoordinates Position)> _routes = new();
     private readonly HashSet<Entity<MobStateComponent>> _viaFound = new();
     private readonly Dictionary<EntityUid, List<(EntityUid Entry, EntityUid Exit)>> _viaExits = new();
     private readonly Stack<List<(EntityUid Entry, EntityUid Exit)>> _viaPool = new();
@@ -25,56 +25,27 @@ public sealed partial class MeatBeehiveSystem
     public (EntityUid Entry, EntityUid Exit)? FindHuntRoute(Entity<BeehiveComponent> hive, MapCoordinates hiveMap, EntityUid target)
     {
         var meatComp = MeatOf(hive);
-        var grid = Transform(hive).GridUid;
         var targetMap = _transform.GetMapCoordinates(target);
-        var range = meatComp.VentHuntRange;
+        if (targetMap.MapId != hiveMap.MapId)
+            return null;
 
-        _huntVents.Clear();
-        _lookup.GetEntitiesInRange(hiveMap, hive.Comp.VisitRange, _huntVents);
-        _routeEntries.Clear();
-        _routeEntries.AddRange(_huntVents);
-        foreach (var entry in _routeEntries)
+        _vents.HuntRoutes(hive, hiveMap, hive.Comp.VisitRange, meatComp.VentHuntReach, _routes);
+        (EntityUid Entry, EntityUid Exit)? best = null;
+        var bestDistance = float.MaxValue;
+        foreach (var (entry, exit, position) in _routes)
         {
-            if (TerminatingOrDeleted(entry) ||
-                Transform(entry).GridUid != grid ||
-                _weldable.IsWelded(entry) ||
-                !_scout.ClearFlightPath(hiveMap, _transform.GetMapCoordinates(entry), hive, entry))
+            var distance = (position.Position - targetMap.Position).Length();
+            if (distance > meatComp.VentHuntRange || distance >= bestDistance ||
+                !_scout.ClearFlightPath(position, targetMap, exit, target))
             {
                 continue;
             }
 
-            if (NetworkVents(entry) is not { } vents)
-                continue;
-
-            EntityUid? best = null;
-            var bestDistance = float.MaxValue;
-            foreach (var exit in vents)
-            {
-                var exitMap = _transform.GetMapCoordinates(exit);
-                var distance = (exitMap.Position - targetMap.Position).Length();
-                if (exitMap.MapId != hiveMap.MapId ||
-                    (exitMap.Position - hiveMap.Position).Length() > meatComp.VentHuntReach ||
-                    distance > range || distance >= bestDistance || !_scout.ClearFlightPath(exitMap, targetMap, exit, target))
-                    continue;
-
-                best = exit;
-                bestDistance = distance;
-            }
-
-            if (best is { } found)
-                return (entry.Owner, found);
+            best = (entry, exit);
+            bestDistance = distance;
         }
 
-        return null;
-    }
-
-    /// <summary>
-    /// Every vent of the entry's network that a bee could come out of: not welded, on the same map. Reused list.
-    /// </summary>
-    private List<EntityUid>? NetworkVents(Entity<GasVentPumpComponent> entry)
-    {
-        var vents = _swarm.NetworkExits(entry);
-        return vents.Count > 0 ? vents : null;
+        return best;
     }
 
     /// <summary>
@@ -94,41 +65,21 @@ public sealed partial class MeatBeehiveSystem
 
         _viaExits.Clear();
 
-        var grid = Transform(hive).GridUid;
-        _huntVents.Clear();
-        _lookup.GetEntitiesInRange(hiveMap, hive.Comp.VisitRange, _huntVents);
-        _routeEntries.Clear();
-        _routeEntries.AddRange(_huntVents);
-        foreach (var entry in _routeEntries)
+        _vents.HuntRoutes(hive, hiveMap, hive.Comp.VisitRange, meatComp.VentHuntReach, _routes);
+        foreach (var (entry, exit, position) in _routes)
         {
-            if (TerminatingOrDeleted(entry) ||
-                Transform(entry).GridUid != grid ||
-                _weldable.IsWelded(entry) ||
-                !_scout.ClearFlightPath(hiveMap, _transform.GetMapCoordinates(entry), hive, entry) ||
-                NetworkVents(entry) is not { } vents)
+            _viaFound.Clear();
+            _lookup.GetEntitiesInRange(position, meatComp.VentHuntRange, _viaFound);
+            foreach (var mob in _viaFound)
             {
-                continue;
-            }
-
-            foreach (var exit in vents)
-            {
-                var exitMap = _transform.GetMapCoordinates(exit);
-                if ((exitMap.Position - hiveMap.Position).Length() > meatComp.VentHuntReach)
-                    continue;
-
-                _viaFound.Clear();
-                _lookup.GetEntitiesInRange(exitMap, meatComp.VentHuntRange, _viaFound);
-                foreach (var mob in _viaFound)
+                _creatures.Add(mob);
+                if (!_viaExits.TryGetValue(mob.Owner, out var list))
                 {
-                    _creatures.Add(mob);
-                    if (!_viaExits.TryGetValue(mob.Owner, out var list))
-                    {
-                        list = _viaPool.Count > 0 ? _viaPool.Pop() : new List<(EntityUid, EntityUid)>();
-                        _viaExits[mob.Owner] = list;
-                    }
-
-                    list.Add((entry.Owner, exit));
+                    list = _viaPool.Count > 0 ? _viaPool.Pop() : new List<(EntityUid, EntityUid)>();
+                    _viaExits[mob.Owner] = list;
                 }
+
+                list.Add((entry, exit));
             }
         }
     }
