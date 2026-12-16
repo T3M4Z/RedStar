@@ -29,4 +29,11 @@ public struct BeeTraitTotals()
     public int AngryPerHit;
     public float AngryDamageStep = 1f;
     public bool GuardedScout;
+    public float ColdTolerance;
+    public float HeatTolerance;
+    public float PressureTolerance;
+    public int CapWax;
+    public float CombYield = 1f;
+    public float FlightPollination;
+    public bool SwarmTimer;
 }

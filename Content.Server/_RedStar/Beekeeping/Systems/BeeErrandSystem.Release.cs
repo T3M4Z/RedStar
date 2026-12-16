@@ -41,7 +41,7 @@ public sealed partial class BeeErrandSystem
 
             comp.PendingForagers.RemoveAt(i);
 
-            if (!TerminatingOrDeleted(tray) && _hive.AirFor(comp, tray) == BeehivePauseReason.None)
+            if (!TerminatingOrDeleted(tray) && _hive.AirFor(hive, tray) == BeehivePauseReason.None)
                 TrySpawnForager(hive, xform, tray);
         }
     }

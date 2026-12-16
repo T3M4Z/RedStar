@@ -8,6 +8,7 @@ using Content.Shared._RedStar.Beekeeping;
 using Content.Shared._RedStar.Beekeeping.Components;
 using Content.Shared._RedStar.Beekeeping.Data;
 using Content.Shared._RedStar.Beekeeping.Prototypes;
+using Content.Shared._RedStar.Beekeeping.Systems;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -60,6 +61,20 @@ public sealed partial class BeeSwarmSystem : EntitySystem
     private readonly HashSet<EntityUid> _swarmTargets = [];
     private readonly HashSet<Entity<EntityStorageComponent>> _nestStorages = [];
     private readonly List<EntityUid> _storageCandidates = [];
+
+    /// <summary>
+    /// A swarm is coming: an egg lies in the hive, and if nobody collects its jelly before it dies, the old queen leaves
+    /// with part of the colony. Before that the hive is restless, for anyone to see.
+    /// </summary>
+    public bool SwarmComing(Entity<BeehiveComponent> hive)
+    {
+        var comp = hive.Comp;
+        return comp.HasEgg &&
+               !comp.Wild &&
+               comp.Bees >= comp.SwarmMinBees &&
+               _hive.GetQueen(hive) != null &&
+               CountWildHives(Transform(hive).MapUid) < _cfg.GetCVar(BeekeepingCVars.WildHiveLimit);
+    }
 
     /// <summary>
     /// The egg died with nobody collecting the jelly: the old queen swarms out, if the colony is big enough, a nest
@@ -150,6 +165,10 @@ public sealed partial class BeeSwarmSystem : EntitySystem
             Del(swarm);
             return false;
         }
+
+        // Only a colony that swarmed shows the trait that tells when it will.
+        if (!abandon)
+            _queen.Reveal((oldQueen, oldQueenComp), BeeTraitReveal.Swarm);
 
         var leaving = abandon ? comp.Bees : Math.Max(1, (int) (comp.Bees * (modifier?.ColonyShare ?? 0.5f)));
         comp.Bees -= leaving;
@@ -285,7 +304,8 @@ public sealed partial class BeeSwarmSystem : EntitySystem
     }
 
     /// <summary>
-    /// The young queen has her mother's traits, as many as her slots hold. Innate traits always pass on.
+    /// The young queen has her mother's traits, as many as her slots hold. Innate traits always pass on, and of them only
+    /// what was known of her mother's stays known.
     /// </summary>
     private void InheritTraits(BeeQueenComponent mother, BeeQueenComponent daughter)
     {
@@ -306,6 +326,9 @@ public sealed partial class BeeSwarmSystem : EntitySystem
 
             daughter.Traits.Add(id);
         }
+
+        // She knows of her traits only what was known of her mother's; the rest is hidden again.
+        daughter.Known = SharedBeehiveSystem.KnownOf(daughter.Traits, mother.Known);
     }
 
     /// <summary>

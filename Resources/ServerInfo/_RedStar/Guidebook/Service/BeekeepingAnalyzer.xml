@@ -35,7 +35,20 @@
 - [bold]Известные источники.[/bold] Каждый лоток, который нашла разведчица, с растением в нём; у мясного улья вместо этого блок [bold]Недавние цели[/bold]: те, кого его пчёлы кусали в последние пять минут (разведчицы у такого улья нет). Слева от каждого лотка цветная полоска: [color=#98C379]зелёная[/color] значит растение спелое и рабочие его посещают, [color=#E5C07B]жёлтая[/color] значит растение ещё растёт, [color=#E06C75]красная[/color] значит лоток пустой (или существо недоступно) или рабочие до него не долетят. Если список пуст, разведчица ещё никуда не долетела или растения закрыты стенами.
 
 ## Матка и пчела в руке
-Справа будет каждый признак с объяснением, слева строки про саму пчелу:
+
+### Признаки
+Справа показаны раскрытые признаки и их эффекты. Нажмите на название или описание признака, чтобы свернуть или развернуть его. Признаки, которые ещё не открылись, отмечены серым. [textlink="Как раскрываются признаки" link="BeekeepingQueen"]
+
+### Что ввести шприцем
+Этот блок появляется слева при сканировании матки.
+
+- [bold]Нестабильный мутаген[/bold] может дать новый признак или убрать старый. На одну попытку нужно [protodata="BeeQueen" comp="BeeQueen" member="MutagenPerRoll"/] ед.
+- [bold]Маточное молочко[/bold] открывает один слот за каждые [protodata="BeeQueen" comp="BeeQueen" member="JellyPerSlot"/] ед. Предел составляет [protodata="BeeQueen" comp="BeeQueen" member="MaxSlots"/] слота.
+- [bold]Другие реагенты[/bold] показаны как запас в матке с "Жалом".
+
+Если часть дозы уже введена, блок показывает, сколько осталось до следующей попытки или слота. Подробности открываются при наведении на значок "i".
+
+### Что ещё показывает анализатор
 
 <Table Columns="2">
 <ColorBox Color="#453a59" OutlineColor="#5B5C6E"><Box>[bold]Кого смотрим[/bold]</Box></ColorBox>
@@ -51,7 +64,12 @@
 Пчелу в полёте можно посмотреть так же, как пчелу в руке, но проще сначала поймать её. Злые пчёлы анализатору не показываются.
 
 ## Характеристики
-Здесь собрано, что все [textlink="признаки" link="BeekeepingQueen"] колонии дают вместе. ×1 значит как у обычных пчёл. [color=#32CD32]Зелёное[/color] лучше обычного, [color=#DC143C]красное[/color] хуже, серое без изменений.
+Здесь видно, как все [textlink="признаки" link="BeekeepingQueen"] колонии влияют на её работу.
+
+- [color=#32CD32]Зелёным[/color] отмечены улучшения.
+- [color=#DC143C]Красным[/color] отмечены ухудшения.
+
+Если отличий нет, анализатор пишет "как у обычных пчёл".
 
 <Table Columns="2">
 <ColorBox Color="#453a59" OutlineColor="#5B5C6E"><Box>[bold]Строка[/bold]</Box></ColorBox>
@@ -82,5 +100,13 @@
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Сколько лотков разведчица находит за раз.</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Мутация при опылении</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Сколько нестабильного мутагена получает растение при опылении.</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Опыление сборщицами</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Как часто рабочая, пока летает к растению, сама повышает его следующий урожай.</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Сот со срезки</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Во сколько раз больше сот даёт срез рамки.</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Воска с крышек</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Сколько воска добавляется к первому срезу запечатанной рамки.</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Стойкость к холоду, жаре и давлению</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Насколько шире (плюс) или уже (минус) воздух, в котором пчёлы продолжают работать.</Box></ColorBox>
 </Table>
 </Document>
