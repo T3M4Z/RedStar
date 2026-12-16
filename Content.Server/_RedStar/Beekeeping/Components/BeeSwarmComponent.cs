@@ -11,7 +11,7 @@ namespace Content.Server._RedStar.Beekeeping.Components;
 /// to a nest site it picked, and builds a wild hive there with its bees. The queen item rides inside it; if the swarm
 /// is gone before it lands, the queen drops where it was.
 /// </summary>
-[RegisterComponent, Access(typeof(BeeSwarmSystem), typeof(BeeQueenSystem), typeof(BeeErrandSystem))]
+[RegisterComponent, Access(typeof(BeeSwarmSystem), typeof(BeeQueenSystem), typeof(BeeErrandSystem), typeof(WildBeehiveRuleSystem))]
 public sealed partial class BeeSwarmComponent : Component
 {
     public const float DefaultSearchHop = 5f;
