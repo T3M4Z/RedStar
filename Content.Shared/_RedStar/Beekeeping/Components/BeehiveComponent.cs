@@ -369,6 +369,12 @@ public sealed partial class BeehiveComponent : Component
     public int StartingBees = 4;
 
     /// <summary>
+    /// Only a new insertion into an empty hive can request a starter colony. Losing bees cannot.
+    /// </summary>
+    [ViewVariables]
+    public bool AwaitingFounding;
+
+    /// <summary>
     /// How many of the bees at home scout instead of carrying nectar.
     /// </summary>
     [DataField]

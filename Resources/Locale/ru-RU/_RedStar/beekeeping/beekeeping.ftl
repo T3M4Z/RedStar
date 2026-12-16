@@ -12,6 +12,7 @@ beekeeping-slot-frame-3 = Рамка 3
 beekeeping-slot-frame-4 = Рамка 4
 
 beekeeping-hive-examine-queen = В улье есть [color=yellow]матка[/color].
+beekeeping-hive-examine-founding = Матка недавно основала семью. Оставьте её в улье с рамкой и подходящим воздухом, чтобы дождаться первых пчёл.
 beekeeping-hive-examine-no-queen = В улье [color=red]нет матки[/color].
 beekeeping-hive-examine-frames = Рамок: { $count } из { $max }.
 beekeeping-hive-examine-bees = Пчёл в улье: { $bees } из { $max }{ $outside ->

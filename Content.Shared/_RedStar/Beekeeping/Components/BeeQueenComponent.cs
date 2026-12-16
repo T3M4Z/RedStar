@@ -23,6 +23,12 @@ public sealed partial class BeeQueenComponent : Component
     public EntityUid? LastHive;
 
     /// <summary>
+    /// Rehousing this queen before this deadline must not create another free starting population.
+    /// </summary>
+    [ViewVariables, AutoPausedField]
+    public TimeSpan NextFounding;
+
+    /// <summary>
     /// With no hive to fly back to, she looks for a new home this far away.
     /// </summary>
     [DataField]

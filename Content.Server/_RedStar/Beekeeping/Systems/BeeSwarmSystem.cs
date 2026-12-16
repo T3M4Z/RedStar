@@ -642,6 +642,14 @@ public sealed partial class BeeSwarmSystem : EntitySystem
             return;
         }
 
+        // Insertion runs the founding check synchronously. A swarm already brings its workers.
+        if (swarm.Comp.Bees > 0)
+        {
+            wildComp.Bees = swarm.Comp.Bees;
+            wildComp.ScoutState = BeeScoutState.Home;
+            wildComp.ScoutFirstTripNow = true;
+        }
+
         if (!_itemSlots.TryInsert(wild, wildComp.QueenSlot, queen, null))
         {
             _transform.DropNextTo(queen, swarm.Owner);
@@ -661,10 +669,6 @@ public sealed partial class BeeSwarmSystem : EntitySystem
             _entityStorage.Insert(wild, storage, ordinaryStorage);
         }
 
-        // A lone queen starts the colony like a new hive does; a swarm brings its bees.
-        if (swarm.Comp.Bees > 0)
-            wildComp.Bees = swarm.Comp.Bees;
-        wildComp.ScoutState = BeeScoutState.Home;
         wildComp.Diet = swarm.Comp.Diet;
         if (wildComp.Diet == BeehiveDiet.Meat)
         {

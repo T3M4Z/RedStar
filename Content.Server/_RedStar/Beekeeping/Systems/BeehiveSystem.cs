@@ -87,7 +87,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
                 _ambient.SetAmbience(args.Entity, false);
                 ent.Comp.EmergencyQueenSince = null;
                 ent.Comp.ColonyTraits.Clear();
-                OnQueenInserted(ent);
+                TryFoundColony(ent, inserted);
                 _queen.UpdateQueenVisuals((args.Entity, inserted));
             }
             return;
@@ -114,6 +114,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
             var comp = ent.Comp;
             comp.NextQueenlessDecay = Timing.CurTime + comp.QueenlessDecayInterval;
             comp.AbandonAt = null;
+            comp.AwaitingFounding = false;
             comp.EggFullSince = null;
             comp.ColonyTraits.Clear();
             if (TryComp<BeeQueenComponent>(args.Entity, out var queen))
@@ -193,20 +194,28 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
     }
 
     /// <summary>
-    /// A queen put into a truly empty hive starts a colony. With bees still outside nothing happens, so taking
-    /// the queen out and back in is not a free restart.
+    /// A new queen brings her first workers immediately. Repeated transfers cannot create a fresh
+    /// batch faster than the base time to lay it. The recipient retries only while it stays empty.
     /// </summary>
-    private void OnQueenInserted(Entity<BeehiveComponent> ent)
+    private void TryFoundColony(Entity<BeehiveComponent> ent, BeeQueenComponent queen)
     {
         var comp = ent.Comp;
-        if (comp.Bees != 0 || comp.OutBees != 0)
+        comp.AwaitingFounding = false;
+        if (comp.Bees != 0 || comp.OutBees != 0 || comp.StartingBees <= 0)
             return;
 
+        if (Timing.CurTime < queen.NextFounding)
+        {
+            comp.AwaitingFounding = true;
+            return;
+        }
+
+        queen.NextFounding = Timing.CurTime + comp.LayInterval * comp.StartingBees;
         comp.Bees = comp.StartingBees;
         comp.BeeProgress = 0f;
-        comp.ScoutState = comp.Bees > 0 ? BeeScoutState.Home : BeeScoutState.Lost;
+        comp.ScoutState = BeeScoutState.Home;
         comp.ScoutReplaceAt = Timing.CurTime;
-        comp.ScoutFirstTripNow = comp.Bees > 0;
+        comp.ScoutFirstTripNow = true;
         UpdateAmbience(ent);
     }
 
@@ -247,9 +256,12 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
         var working = comp.Pause == BeehivePauseReason.None && (comp.Wild || comp.MaxBees > 0);
         if (working)
         {
+            if (comp.AwaitingFounding && resident is { } uid && TryComp<BeeQueenComponent>(uid, out var founder))
+                TryFoundColony(hive, founder);
+
             _scout.UpdateScouting(hive);
             _scout.UpdateVisits(hive, seconds);
-            if (resident != null)
+            if (resident != null && !comp.AwaitingFounding)
             {
                 Produce(hive, seconds);
                 _queen.UpdateObservation(hive, seconds);
@@ -486,7 +498,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
     public ApiaryNectarUse GetNectarUse(Entity<BeehiveComponent> hive)
     {
         var comp = hive.Comp;
-        if (GetQueen(hive) == null)
+        if (GetQueen(hive) == null || comp.AwaitingFounding)
             return ApiaryNectarUse.Idle;
 
         GetFrames(hive, _frames);
@@ -633,7 +645,9 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
                     args.PushMarkup(Loc.GetString("beekeeping-hive-examine-egg-dying"));
             }
 
-            if (comp.Bees > 0 || comp.OutBees > 0)
+            if (comp.AwaitingFounding)
+                args.PushMarkup(Loc.GetString("beekeeping-hive-examine-founding"));
+            if (comp.Diet != BeehiveDiet.Meat && (comp.Bees > 0 || comp.OutBees > 0))
                 PushScoutLine(comp, ref args);
 
             if (_swarm.SwarmComing(ent))

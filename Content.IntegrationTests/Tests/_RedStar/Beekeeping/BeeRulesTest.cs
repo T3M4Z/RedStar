@@ -23,6 +23,43 @@ public sealed class BeeRulesTest : GameTest
     private EntityUid _hive;
 
     [Test]
+    public async Task RehousingCannotDuplicateStartingWorkers()
+    {
+        await Build();
+        var slots = Server.System<ItemSlotsSystem>();
+        EntityUid second = default;
+        await Server.WaitAssertion(() =>
+        {
+            var entities = Server.EntMan;
+            var old = entities.GetComponent<BeehiveComponent>(_hive);
+            var coords = entities.GetComponent<TransformComponent>(_hive).Coordinates;
+            second = entities.SpawnAttachedTo("Beehive", coords);
+            var hive = entities.GetComponent<BeehiveComponent>(second);
+            Assert.That(slots.TryInsert(second, hive.FrameSlots[0], entities.SpawnAttachedTo("BeeFrame", coords), null));
+            var uid = slots.GetItemOrNull(_hive, old.QueenSlot)!.Value;
+            var queen = entities.GetComponent<BeeQueenComponent>(uid);
+            Assert.That(slots.TryEject(_hive, old.QueenSlot, null, out _));
+            Assert.That(slots.TryInsert(second, hive.QueenSlot, uid, null));
+            Assert.That(old.Bees, Is.EqualTo(old.StartingBees));
+            Assert.That(hive.Bees, Is.Zero);
+            Assert.That(hive.AwaitingFounding);
+            Assert.That(slots.TryEject(second, hive.QueenSlot, null, out _));
+            Assert.That(hive.AwaitingFounding, Is.False);
+            Assert.That(slots.TryInsert(second, hive.QueenSlot, uid, null));
+            Assert.That(hive.Bees, Is.Zero);
+            queen.NextFounding = Server.Timing.CurTime;
+        });
+
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            var hive = Server.EntMan.GetComponent<BeehiveComponent>(second);
+            Assert.That(hive.AwaitingFounding, Is.False);
+            Assert.That(hive.Bees, Is.EqualTo(hive.StartingBees));
+        });
+    }
+
+    [Test]
     public async Task FlightPollinationRespectsPlantLimit()
     {
         var map = await Pair.CreateTestMap();
