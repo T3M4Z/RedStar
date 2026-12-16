@@ -71,7 +71,7 @@ public sealed partial class BeeQueenSystem : EntitySystem
             ent.Comp.Known.AddRange(ent.Comp.Traits);
         UpdateQueenVisuals(ent);
 
-        if (!_container.IsEntityInContainer(ent))
+        if (!_container.TryGetContainingContainer(ent.Owner, out var holder) || !IsQueenHome(holder.Owner))
             StartQueenTimer(ent);
     }
 
@@ -110,8 +110,19 @@ public sealed partial class BeeQueenSystem : EntitySystem
             Dirty(bee);
         }
 
-        if (bee.Comp.SourceHive is { } hive && TryComp<BeehiveComponent>(hive, out var hiveComp))
-            Reveal((hive, hiveComp), how);
+        // A bee carries the traits it left with. A replacement queen did not perform this action.
+        if (bee.Comp.SourceQueen is not { } source || TerminatingOrDeleted(source) ||
+            !TryComp<BeeQueenComponent>(source, out var queen))
+        {
+            return;
+        }
+
+        foreach (var id in bee.Comp.Traits)
+        {
+            if (!queen.Known.Contains(id) && queen.Traits.Contains(id) &&
+                _proto.Resolve(id, out var trait) && trait.Reveal == how)
+                Learn((source, queen), trait);
+        }
     }
 
     private void Learn(Entity<BeeQueenComponent> queen, BeeTraitPrototype trait)
@@ -372,25 +383,11 @@ public sealed partial class BeeQueenSystem : EntitySystem
     }
 
     /// <summary>
-    /// While a queen is in the hive the colony remembers her traits. Without one, a colony that remembers an
-    /// emergency-queen trait raises a new queen after a while, from enough bees and nectar. The new queen is a plain
-    /// one: she does not inherit the traits.
+    /// A queenless colony uses the departing queen's traits to raise a plain replacement.
     /// </summary>
-    public void UpdateColonyTraits(Entity<BeehiveComponent> hive, bool hasQueen)
+    public void UpdateEmergencyQueen(Entity<BeehiveComponent> hive)
     {
         var comp = hive.Comp;
-        if (hasQueen)
-        {
-            comp.EmergencyQueenSince = null;
-            if (_hive.GetQueen(hive) is { } queenUid && TryComp<BeeQueenComponent>(queenUid, out var queen))
-            {
-                comp.ColonyTraits.Clear();
-                comp.ColonyTraits.AddRange(queen.Traits);
-            }
-
-            return;
-        }
-
         var ready = _hive.GetTotals(comp.ColonyTraits).EmergencyQueen &&
                     comp.Pause == BeehivePauseReason.None &&
                     comp.Bees >= comp.EmergencyQueenBees &&
@@ -416,7 +413,6 @@ public sealed partial class BeeQueenSystem : EntitySystem
 
         comp.Nectar -= comp.EmergencyQueenNectar;
         _hive.RemoveHomeBee(hive);
-        comp.ColonyTraits.Clear();
         _popup.PopupEntity(Loc.GetString("beekeeping-hive-emergency-queen"), hive);
     }
 
@@ -493,8 +489,11 @@ public sealed partial class BeeQueenSystem : EntitySystem
         }
 
         var totals = _hive.GetTotals(queen.Traits);
-        bee.Comp.Traits = new List<ProtoId<BeeTraitPrototype>>(queen.Traits);
-        bee.Comp.Known = new List<ProtoId<BeeTraitPrototype>>(queen.Known);
+        bee.Comp.SourceQueen = queenUid;
+        bee.Comp.Traits.Clear();
+        bee.Comp.Traits.AddRange(queen.Traits);
+        bee.Comp.Known.Clear();
+        bee.Comp.Known.AddRange(queen.Known);
         bee.Comp.PestControl = totals.PestControl;
         bee.Comp.DoubleYieldChance = Math.Clamp(bee.Comp.DoubleYieldChance * totals.PollinationChance, 0f, 1f);
         if (bee.Comp.Role == BeeRole.Pollinator)

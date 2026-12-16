@@ -82,13 +82,13 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
         var id = args.Container.ID;
         if (id == ent.Comp.QueenSlot)
         {
-            if (HasComp<BeeQueenComponent>(args.Entity))
+            if (TryComp<BeeQueenComponent>(args.Entity, out var inserted))
             {
-                // The hive buzzes for the whole colony; the queen inside stays quiet.
                 _ambient.SetAmbience(args.Entity, false);
+                ent.Comp.EmergencyQueenSince = null;
+                ent.Comp.ColonyTraits.Clear();
                 OnQueenInserted(ent);
-                if (TryComp<BeeQueenComponent>(args.Entity, out var inserted))
-                    _queen.UpdateQueenVisuals((args.Entity, inserted));
+                _queen.UpdateQueenVisuals((args.Entity, inserted));
             }
             return;
         }
@@ -111,9 +111,15 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
         var id = args.Container.ID;
         if (id == ent.Comp.QueenSlot)
         {
-            ent.Comp.NextQueenlessDecay = Timing.CurTime + ent.Comp.QueenlessDecayInterval;
+            var comp = ent.Comp;
+            comp.NextQueenlessDecay = Timing.CurTime + comp.QueenlessDecayInterval;
+            comp.AbandonAt = null;
+            comp.EggFullSince = null;
+            comp.ColonyTraits.Clear();
             if (TryComp<BeeQueenComponent>(args.Entity, out var queen))
             {
+                // Capture the departing queen even when several transfers occur in the same tick.
+                comp.ColonyTraits.AddRange(queen.Traits);
                 queen.LastHive = ent;
                 _ambient.SetAmbience(args.Entity, true);
             }
@@ -219,17 +225,25 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
 
     private void UpdateHive(Entity<BeehiveComponent> hive, float seconds)
     {
-        var hasQueen = GetQueen(hive) != null;
-
+        var comp = hive.Comp;
+        var queen = GetQueen(hive);
         UpdatePause(hive);
-        _queen.UpdateColonyTraits(hive, hasQueen);
-        UpdatePopulation(hive, hasQueen);
+        if (queen == null)
+            _queen.UpdateEmergencyQueen(hive);
 
-        if (hive.Comp.Pause == BeehivePauseReason.None)
+        UpdatePopulation(hive, queen != null || GetQueen(hive) != null);
+
+        // A replacement, an early swarm or abandonment may change the colony's air tolerance.
+        var resident = GetQueen(hive);
+        if (resident != queen)
+            UpdatePause(hive);
+
+        var working = comp.Pause == BeehivePauseReason.None && (comp.Wild || comp.MaxBees > 0);
+        if (working)
         {
             _scout.UpdateScouting(hive);
             _scout.UpdateVisits(hive, seconds);
-            if (hasQueen)
+            if (resident != null)
             {
                 Produce(hive, seconds);
                 _queen.UpdateObservation(hive, seconds);
@@ -237,12 +251,14 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
         }
         else
         {
-            hive.Comp.NextScoutTrip = TimeSpan.Zero;
-            _scout.RecallScout(hive.Comp);
+            comp.NextScoutTrip = TimeSpan.Zero;
+            _scout.RecallScout(comp);
+            comp.PendingForagers.Clear();
         }
 
-        _queen.UpdateEgg(hive, hasQueen);
-        _errands.UpdatePendingForagers(hive);
+        _queen.UpdateEgg(hive, resident != null);
+        if (working)
+            _errands.UpdatePendingForagers(hive);
         UpdateAmbience(hive);
     }
 

@@ -81,6 +81,75 @@ public sealed class TraitDiscoveryTest : GameTest
     }
 
     [Test]
+    public async Task WorkerRevealsOnlyHerOwnQueensTraits()
+    {
+        var server = Server;
+        var map = await Pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var entities = server.EntMan;
+            var slots = server.System<ItemSlotsSystem>();
+            var queens = server.System<BeeQueenSystem>();
+            var hive = entities.SpawnAttachedTo("Beehive", map.GridCoords);
+            var colony = entities.GetComponent<BeehiveComponent>(hive);
+            var first = entities.SpawnAttachedTo("BeeQueen", map.GridCoords);
+            var second = entities.SpawnAttachedTo("BeeQueen", map.GridCoords);
+            var mother = entities.GetComponent<BeeQueenComponent>(first);
+            var replacement = entities.GetComponent<BeeQueenComponent>(second);
+            mother.Known.Clear();
+            replacement.Known.Clear();
+            Assert.That(slots.TryInsert(hive, colony.QueenSlot, first, null), Is.True);
+            var bee = entities.SpawnAttachedTo(colony.PollinatorPrototype, map.GridCoords);
+            var worker = entities.GetComponent<BeeItemComponent>(bee);
+            worker.SourceHive = hive;
+            queens.GiveTraits((hive, colony), (bee, worker));
+
+            mother.Traits.Add("EmergencyQueen");
+            Assert.That(slots.TryEject(hive, colony.QueenSlot, null, out _), Is.True);
+            Assert.That(colony.ColonyTraits.Contains("EmergencyQueen"), Is.True);
+            Assert.That(slots.TryInsert(hive, colony.QueenSlot, second, null), Is.True);
+            Assert.That(colony.ColonyTraits, Is.Empty);
+
+            queens.Reveal((bee, worker), BeeTraitReveal.Pollination);
+            Assert.That(mother.Known.Contains("PestControl"), Is.True);
+            Assert.That(replacement.Known, Is.Empty);
+            Assert.That(worker.Traits.Contains("EmergencyQueen"), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task DaughterInheritsOnlyActiveKnownTraitsWithinHerSlots()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var entities = Server.EntMan;
+            var slots = Server.System<ItemSlotsSystem>();
+            var hive = entities.SpawnAttachedTo("Beehive", map.GridCoords);
+            var comp = entities.GetComponent<BeehiveComponent>(hive);
+            var queen = entities.SpawnAttachedTo("BeeQueen", map.GridCoords);
+            var mother = entities.GetComponent<BeeQueenComponent>(queen);
+            mother.Traits.Add("Productive");
+            mother.Traits.Add("Lazy");
+            mother.Known.Add("Lazy");
+            mother.Slots = 2;
+            mother.Instability = 5;
+            Assert.That(slots.TryInsert(hive, comp.FrameSlots[0], entities.SpawnAttachedTo("BeeFrame", map.GridCoords), null));
+            Assert.That(slots.TryInsert(hive, comp.QueenSlot, queen, null));
+            comp.Bees = comp.SwarmMinBees;
+            Assert.That(Server.System<BeeSwarmSystem>().TrySwarm((hive, comp)), Is.True);
+
+            var daughter = slots.GetItemOrNull(hive, comp.QueenSlot);
+            Assert.That(daughter, Is.Not.Null.And.Not.EqualTo(queen));
+            var child = entities.GetComponent<BeeQueenComponent>(daughter!.Value);
+            Assert.That(child.Traits, Is.EquivalentTo(new ProtoId<BeeTraitPrototype>[] { "PestControl", "Productive" }));
+            Assert.That(child.Known, Is.EquivalentTo(new ProtoId<BeeTraitPrototype>[] { "PestControl" }));
+            Assert.That(child.Instability, Is.Zero);
+            Assert.That(mother.Instability, Is.EqualTo(5));
+        });
+    }
+
+    [Test]
     public async Task NewTraitTotals()
     {
         var hive = Server.System<BeehiveSystem>();

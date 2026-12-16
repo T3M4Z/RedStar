@@ -70,8 +70,9 @@ public sealed partial class BeeSwarmSystem : EntitySystem
     {
         var comp = hive.Comp;
         return comp.HasEgg &&
-               !comp.Wild &&
-               comp.Bees >= comp.SwarmMinBees &&
+               (comp.Wild || comp.MaxBees > 0) &&
+               comp.Bees >= Math.Max(1, comp.SwarmMinBees) &&
+               Transform(hive).GridUid != null &&
                _hive.GetQueen(hive) != null &&
                CountWildHives(Transform(hive).MapUid) < _cfg.GetCVar(BeekeepingCVars.WildHiveLimit);
     }
@@ -100,7 +101,7 @@ public sealed partial class BeeSwarmSystem : EntitySystem
     private bool TryLeave(Entity<BeehiveComponent> hive, bool abandon)
     {
         var comp = hive.Comp;
-        if (!abandon && comp.Bees < comp.SwarmMinBees ||
+        if (!abandon && comp.Bees < Math.Max(1, comp.SwarmMinBees) ||
             _hive.GetQueen(hive) is not { } oldQueen ||
             !TryComp<BeeQueenComponent>(oldQueen, out var oldQueenComp))
         {
@@ -144,9 +145,14 @@ public sealed partial class BeeSwarmSystem : EntitySystem
 
         if (_errands.Release(hive, xform, comp.SwarmPrototype, storage,
                 ventRoute is { } way ? (way.Entry, way.Exit) : null,
-                storage == null && ventRoute == null ? new EntityCoordinates(grid, site) : null) is not { } swarm ||
-            !TryComp<BeeSwarmComponent>(swarm, out var swarmComp))
+                storage == null && ventRoute == null ? new EntityCoordinates(grid, site) : null) is not { } swarm)
         {
+            return false;
+        }
+
+        if (!TryComp<BeeSwarmComponent>(swarm, out var swarmComp))
+        {
+            Del(swarm);
             return false;
         }
 
@@ -161,7 +167,8 @@ public sealed partial class BeeSwarmSystem : EntitySystem
 
         if (!_container.Insert(oldQueen, slot, force: true))
         {
-            _container.Insert(oldQueen, queenContainer, force: true);
+            if (!_container.Insert(oldQueen, queenContainer, force: true))
+                _transform.DropNextTo(oldQueen, hive.Owner);
             Del(swarm);
             return false;
         }
@@ -170,8 +177,12 @@ public sealed partial class BeeSwarmSystem : EntitySystem
         if (!abandon)
             _queen.Reveal((oldQueen, oldQueenComp), BeeTraitReveal.Swarm);
 
-        var leaving = abandon ? comp.Bees : Math.Max(1, (int) (comp.Bees * (modifier?.ColonyShare ?? 0.5f)));
-        comp.Bees -= leaving;
+        var leaving = abandon
+            ? comp.Bees
+            : Math.Clamp((int) (comp.Bees * (modifier?.ColonyShare ?? 0.5f)), 1, comp.Bees);
+        for (var i = 0; i < leaving; i++)
+            _hive.RemoveHomeBee(hive);
+
         swarmComp.Bees = leaving;
         swarmComp.WildHive = comp.WildHivePrototype;
         swarmComp.Storage = storage;
@@ -223,7 +234,12 @@ public sealed partial class BeeSwarmSystem : EntitySystem
 
         var daughter = SpawnAttachedTo(comp.DaughterQueenPrototype, xform.Coordinates);
         if (TryComp<BeeQueenComponent>(daughter, out var daughterComp))
+        {
             InheritTraits(oldQueenComp, daughterComp);
+            Dirty(daughter, daughterComp);
+            _queen.UpdateQueenVisuals((daughter, daughterComp));
+        }
+
         if (!_itemSlots.TryInsert(hive.Owner, comp.QueenSlot, daughter, null))
         {
             // The slot was just emptied, so this should not happen; the young queen is not lost if it does.
@@ -283,20 +299,23 @@ public sealed partial class BeeSwarmSystem : EntitySystem
         if (xform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var gridComp))
             return;
 
-        for (var i = 0; i < count; i++)
-        {
-            _hive.RemoveHomeBee(hive);
-        }
-
         var hiveMap = _transform.GetMapCoordinates(hive, xform);
         var direction = _random.NextAngle().ToVec();
         var distance = Math.Min(comp.ScoutRange, _scout.FreeFlight(hiveMap, direction, comp.ScoutRange, hive) - 0.5f);
         var target = _map.WorldToLocal(grid, gridComp, hiveMap.Position + direction * Math.Max(distance, 0.5f));
-        if (_errands.Release(hive, xform, comp.LeavingSwarmPrototype, null, null, new EntityCoordinates(grid, target)) is not { } swarm ||
-            !TryComp<BeeSwarmComponent>(swarm, out var swarmComp))
+        if (_errands.Release(hive, xform, comp.LeavingSwarmPrototype, null, null, new EntityCoordinates(grid, target)) is not { } swarm)
         {
             return;
         }
+
+        if (!TryComp<BeeSwarmComponent>(swarm, out var swarmComp))
+        {
+            Del(swarm);
+            return;
+        }
+
+        for (var i = 0; i < count; i++)
+            _hive.RemoveHomeBee(hive);
 
         swarmComp.Scatter = true;
         swarmComp.Bees = count;
@@ -313,7 +332,7 @@ public sealed partial class BeeSwarmSystem : EntitySystem
         var slotted = 0;
         foreach (var id in mother.Traits)
         {
-            if (!_proto.Resolve(id, out var trait))
+            if (daughter.Traits.Contains(id) || !_proto.Resolve(id, out var trait))
                 continue;
 
             if (!trait.Innate)

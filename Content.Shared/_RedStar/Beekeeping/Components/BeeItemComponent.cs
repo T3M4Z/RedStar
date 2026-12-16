@@ -172,6 +172,12 @@ public sealed partial class BeeItemComponent : Component
     public EntityUid? SourceHive;
 
     /// <summary>
+    /// The queen whose traits this bee took on departure. Server only.
+    /// </summary>
+    [ViewVariables]
+    public EntityUid? SourceQueen;
+
+    /// <summary>
     /// Whether this bee is still counted in its hive's <c>OutBees</c>. Every way of releasing the reserve
     /// clears it first, so the reserve is released exactly once.
     /// </summary>

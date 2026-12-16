@@ -114,7 +114,9 @@ public sealed partial class BeeQueenSystem
         }
 
         var jelly = new Solution(hive.Comp.JellyReagent, FixedPoint2.New(hive.Comp.JellyAmount));
-        _solutions.TryAddSolution(soln.Value, jelly);
+        if (!_solutions.TryAddSolution(soln.Value, jelly))
+            return;
+
         EndEgg(hive);
 
         _popup.PopupEntity(Loc.GetString("beekeeping-jelly-collected"), hive, args.User);
