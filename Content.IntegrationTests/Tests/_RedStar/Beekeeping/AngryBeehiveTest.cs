@@ -40,8 +40,8 @@ public sealed class AngryBeehiveTest : GameTest
             comp.Bees = 0;
             server.System<DamageableSystem>().TryChangeDamage(hive, new DamageSpecifier { DamageDict = { ["Blunt"] = 200 } });
             var queens = server.EntMan.EntityQueryEnumerator<BeehiveAngryQueenComponent>();
-            Assert.That(queens.MoveNext(out carrier, out var angry));
-            Assert.That(angry.HadTargets, Is.False);
+            Assert.That(queens.MoveNext(out carrier, out var angry), Is.True);
+            Assert.That(angry!.HadTargets, Is.False);
             angry.CalmWithoutTargets = TimeSpan.FromSeconds(1);
         });
 

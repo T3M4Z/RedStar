@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server._RedStar.Beekeeping.Components;
 using Content.Server._RedStar.Beekeeping.Events;
 using Content.Server.Atmos.Piping.Unary.Components;
+using Content.Server.StationEvents.Components;
 using Content.Server.StationEvents.Events;
 using Content.Shared._RedStar.Beekeeping;
 using Content.Shared._RedStar.Beekeeping.Components;
@@ -47,7 +48,7 @@ public sealed partial class WildBeehiveRuleSystem : StationEventSystem<WildBeehi
         {
             if (rule.Released)
             {
-                ForceEndSelf((ent.Owner, ent.Comp2));
+                EndSkippedEvent(ent.Owner);
                 return;
             }
         }
@@ -57,10 +58,10 @@ public sealed partial class WildBeehiveRuleSystem : StationEventSystem<WildBeehi
             Transform(grid).MapUid is not { } map ||
             _swarms.CountWildHives(map) >= _config.GetCVar(BeekeepingCVars.WildHiveLimit) ||
             !_hives.HasRoomForQueenOnMap(map) ||
-            !_proto.Index(Queen).TryGetComponent<BeeQueenComponent>(out var queenData, Factory) ||
-            !_proto.Index(WildHive).TryGetComponent<BeehiveComponent>(out var hiveData, Factory))
+            !_proto.Index(Queen).TryComp<BeeQueenComponent>(out var queenData, Factory) ||
+            !_proto.Index(WildHive).TryComp<BeehiveComponent>(out var hiveData, Factory))
         {
-            ForceEndSelf((ent.Owner, ent.Comp2));
+            EndSkippedEvent(ent.Owner);
             return;
         }
 
@@ -91,20 +92,20 @@ public sealed partial class WildBeehiveRuleSystem : StationEventSystem<WildBeehi
         }
         else
         {
-            ForceEndSelf((ent.Owner, ent.Comp2));
+            EndSkippedEvent(ent.Owner);
             return;
         }
 
         var coords = Transform(exit).Coordinates;
-        var swarm = Spawn(Swarm, coords);
+        var swarm = SpawnAttachedTo(Swarm, coords);
         var swarmComp = Comp<BeeSwarmComponent>(swarm);
-        var queen = Spawn(Queen, coords);
+        var queen = SpawnAttachedTo(Queen, coords);
         var slot = _containers.EnsureContainer<ContainerSlot>(swarm, swarmComp.Container);
         if (!_containers.Insert(queen, slot, force: true))
         {
             Del(queen);
             Del(swarm);
-            ForceEndSelf((ent.Owner, ent.Comp2));
+            EndSkippedEvent(ent.Owner);
             return;
         }
 
@@ -114,6 +115,13 @@ public sealed partial class WildBeehiveRuleSystem : StationEventSystem<WildBeehi
         EnsureComp<WildBeehiveEventSwarmComponent>(swarm).Rule = ent.Owner;
         ent.Comp1.Released = true;
         _swarms.SwarmLeftVent((swarm, swarmComp));
+    }
+
+    // StartGameRule still needs the rule component after Started returns. Let the station
+    // event system end a skipped occurrence on its next update so it can be retried later.
+    private void EndSkippedEvent(EntityUid rule)
+    {
+        Comp<StationEventComponent>(rule).EndTime = Timing.CurTime;
     }
 
     private bool HasPrey(List<EntityUid> nests, BeehiveComponent hiveData)

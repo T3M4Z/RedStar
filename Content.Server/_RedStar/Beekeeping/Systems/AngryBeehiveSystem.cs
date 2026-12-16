@@ -182,7 +182,7 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
             var scout = comp.ScoutState == BeeScoutState.Home && SharedBeehiveSystem.ScoutsAtHome(comp) > 0 &&
                         (comp.AngryScout == null || TerminatingOrDeleted(comp.AngryScout.Value)) &&
                         (!guarded || SharedBeehiveSystem.WorkersAtHome(comp) == 0);
-            var bee = Spawn(scout ? comp.AngryScoutPrototype : comp.AngryBeePrototype, xform.Coordinates);
+            var bee = SpawnAttachedTo(scout ? comp.AngryScoutPrototype : comp.AngryBeePrototype, xform.Coordinates);
             if (!TryComp<BeehiveAngryBeeComponent>(bee, out var angry))
             {
                 Del(bee);
@@ -456,7 +456,7 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
     private void SpawnAngryQueen(Entity<BeehiveComponent> hive, EntityUid queen)
     {
         var xform = Transform(hive);
-        var mob = Spawn(hive.Comp.AngryQueenPrototype, xform.Coordinates);
+        var mob = SpawnAttachedTo(hive.Comp.AngryQueenPrototype, xform.Coordinates);
         if (!TryComp<BeehiveAngryQueenComponent>(mob, out var angry))
         {
             Del(mob);

@@ -22,6 +22,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.EntityTable.EntitySelectors;
+using Content.Shared.GameTicking.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Station.Components;
 using Content.Shared.Storage.Components;
@@ -230,6 +231,8 @@ public sealed class WildBeehiveEventTest : GameTest
                 entities.GetComponent<WeldableComponent>(vent).IsWelded = true;
 
             StartEvent();
+            Assert.That(entities.HasComponent<GameRuleComponent>(_rules[^1]), Is.True,
+                "the scheduler must still be able to read the rule on return from StartGameRule");
             Assert.That(entities.AllEntities<BeeSwarmComponent>().Any(ent => IsOnTestMap(ent.Owner)), Is.False,
                 "the event must not spawn a swarm on the station");
             Assert.That(entities.AllEntities<BeeQueenComponent>().Any(ent => IsOnTestMap(ent.Owner)), Is.False,
@@ -237,6 +240,8 @@ public sealed class WildBeehiveEventTest : GameTest
 
             bool IsOnTestMap(EntityUid uid) => entities.GetComponent<TransformComponent>(uid).MapUid == map.MapUid;
         });
+        await RunTicksSync(2);
+        await server.WaitAssertion(() => Assert.That(entities.HasComponent<GameRuleComponent>(_rules[^1]), Is.False));
     }
 
     [Test]
