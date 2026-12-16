@@ -3,6 +3,7 @@ using Content.Server._RedStar.Beekeeping.Data;
 using Content.Server._RedStar.Beekeeping.Events;
 using Content.Shared._RedStar.Beekeeping.Components;
 using Content.Shared._RedStar.Beekeeping.Data;
+using Content.Shared._RedStar.Beekeeping.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Map.Components;
 using Content.Shared.Interaction;
@@ -228,7 +229,7 @@ public sealed partial class MeatBeehiveSystem : EntitySystem
         _expiredAttackers.Clear();
         foreach (var (attacker, mark) in meatComp.Attackers)
         {
-            if (now >= mark.Until)
+            if (now >= mark.Until || TerminatingOrDeleted(attacker))
                 _expiredAttackers.Add(attacker);
         }
 
@@ -236,6 +237,11 @@ public sealed partial class MeatBeehiveSystem : EntitySystem
         {
             meatComp.Attackers.Remove(gone);
         }
+
+        // Avoid scanning mobs and the pipe network if every worker is already flying.
+        var workers = SharedBeehiveSystem.WorkersAtHome(comp);
+        if (comp.Foragers.Count >= workers && ForagersOut(comp) >= workers)
+            return;
 
         var xform = Transform(hive);
         var hiveMap = _transform.GetMapCoordinates(hive, xform);

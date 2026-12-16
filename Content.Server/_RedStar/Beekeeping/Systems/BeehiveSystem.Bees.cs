@@ -86,7 +86,7 @@ public sealed partial class BeehiveSystem
         if (comp.OutBees - comp.AngryOut >= comp.MaxOutBees)
             return "beekeeping-take-too-many";
 
-        if (role == BeeRole.Scout && (comp.ScoutState != BeeScoutState.Home || comp.Bees <= 0))
+        if (role == BeeRole.Scout && ScoutsAtHome(comp) == 0)
             return "beekeeping-take-no-scout";
 
         if (role == BeeRole.Scout && comp.ScoutFlyer is { } flyer && !TerminatingOrDeleted(flyer))

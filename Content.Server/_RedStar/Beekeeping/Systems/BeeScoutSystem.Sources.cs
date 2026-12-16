@@ -179,9 +179,16 @@ public sealed partial class BeeScoutSystem
     public void UpdateVisits(Entity<BeehiveComponent> hive, float seconds)
     {
         var comp = hive.Comp;
+        var workers = SharedBeehiveSystem.WorkersAtHome(comp);
+        if (workers == 0)
+        {
+            comp.VisitBudget = 0f;
+            return;
+        }
+
         var interval = (float) comp.VisitInterval.TotalSeconds;
         if (interval > 0f)
-            comp.VisitBudget += SharedBeehiveSystem.WorkersAtHome(comp) * seconds / interval;
+            comp.VisitBudget += workers * seconds / interval;
 
         if (comp.VisitBudget < 1f)
             return;
@@ -236,8 +243,11 @@ public sealed partial class BeeScoutSystem
                         _queen.Reveal(hive, BeeTraitReveal.FlightPollination);
                     }
                     // Visits made in the same update are shown over the next while, not as one swarm.
-                    comp.PendingForagers.Add((source.Tray,
-                        now + TimeSpan.FromSeconds(_random.NextFloat() * (float) comp.ForagerSpread.TotalSeconds)));
+                    if (comp.PendingForagers.Count < Math.Min(workers, comp.MaxForagers))
+                    {
+                        comp.PendingForagers.Add((source.Tray,
+                            now + TimeSpan.FromSeconds(_random.NextFloat() * (float) comp.ForagerSpread.TotalSeconds)));
+                    }
                     break;
             }
 

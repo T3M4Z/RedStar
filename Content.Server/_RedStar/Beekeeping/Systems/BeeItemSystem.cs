@@ -229,14 +229,8 @@ public sealed partial class BeeItemSystem : EntitySystem
         var marker = EnsureComp<BeePollinatedComponent>(plant);
         marker.Bonus = _random.Prob(bee.Comp.DoubleYieldChance);
 
-        // The bonus raises the yield to the bonus level; only what was added is remembered and later taken back.
         if (marker.Bonus)
-        {
-            var wanted = Math.Max(0, bee.Comp.BonusYieldMod - plant.Comp.YieldMod);
-            var before = plant.Comp.YieldMod;
-            _plantHolder.AdjustsYieldMod(plant.AsNullable(), wanted);
-            marker.AddedYieldMod = plant.Comp.YieldMod - before;
-        }
+            ApplyYieldBonus(plant, marker, bee.Comp.BonusYieldMod);
 
         if (bee.Comp.PestControl)
         {
@@ -266,15 +260,27 @@ public sealed partial class BeeItemSystem : EntitySystem
     /// </summary>
     public bool FlightPollinate(EntityUid plantUid)
     {
-        if (!_holderQuery.TryComp(plantUid, out var plant) || HasComp<BeePollinatedComponent>(plantUid))
+        if (TerminatingOrDeleted(plantUid) || !_holderQuery.TryComp(plantUid, out var plant) ||
+            plant.Dead || HasComp<BeePollinatedComponent>(plantUid) ||
+            _harvestQuery.TryComp(plantUid, out var harvest) && harvest.HarvestRepeat == HarvestType.SelfHarvest)
+        {
             return false;
+        }
 
         var marker = AddComp<BeePollinatedComponent>(plantUid);
         marker.Bonus = true;
-        marker.AddedYieldMod = Math.Max(0, FlightBonusYieldMod - plant.YieldMod);
-        _plantHolder.AdjustsYieldMod((plantUid, plant), marker.AddedYieldMod);
+        ApplyYieldBonus((plantUid, plant), marker, FlightBonusYieldMod);
         marker.ExpiresAt = _timing.CurTime + FlightPollinationDuration;
         return true;
+    }
+
+    private void ApplyYieldBonus(Entity<PlantHolderComponent> plant, BeePollinatedComponent marker, int target)
+    {
+        // The plant can cap its yield below the requested multiplier. Undo only the actual change.
+        var before = plant.Comp.YieldMod;
+        if (target > before)
+            _plantHolder.AdjustsYieldMod(plant.AsNullable(), target - before);
+        marker.AddedYieldMod = plant.Comp.YieldMod - before;
     }
 
     /// <summary>

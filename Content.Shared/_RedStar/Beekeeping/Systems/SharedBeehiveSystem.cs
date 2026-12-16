@@ -70,7 +70,10 @@ public abstract partial class SharedBeehiveSystem : EntitySystem
     /// </summary>
     public static int ScoutsAtHome(BeehiveComponent hive)
     {
-        return hive.ScoutState == BeeScoutState.Home ? Math.Min(Math.Max(hive.Scouts, 0), Math.Max(hive.Bees, 0)) : 0;
+        if (hive.Diet == BeehiveDiet.Meat || hive.ScoutState != BeeScoutState.Home)
+            return 0;
+
+        return Math.Min(Math.Max(hive.Scouts, 0), Math.Max(hive.Bees, 0));
     }
 
     /// <summary>

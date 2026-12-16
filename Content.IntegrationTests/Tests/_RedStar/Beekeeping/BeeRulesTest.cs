@@ -1,8 +1,13 @@
 #nullable enable
 using Content.IntegrationTests.Fixtures;
+using Content.Server._RedStar.Beekeeping.Components;
+using Content.Server._RedStar.Beekeeping.Systems;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._RedStar.Beekeeping.Components;
+using Content.Shared._RedStar.Beekeeping.Data;
+using Content.Shared._RedStar.Beekeeping.Systems;
 using Content.Shared.Atmos;
+using Content.Shared.Botany.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
 using Robust.Shared.GameObjects;
@@ -16,6 +21,45 @@ namespace Content.IntegrationTests.Tests._RedStar.Beekeeping;
 public sealed class BeeRulesTest : GameTest
 {
     private EntityUid _hive;
+
+    [Test]
+    public async Task FlightPollinationRespectsPlantLimit()
+    {
+        var map = await Pair.CreateTestMap();
+        var bees = Server.System<BeeItemSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var uid = Server.EntMan.SpawnEntity("WheatPlants", map.GridCoords);
+            var plant = Server.EntMan.GetComponent<PlantHolderComponent>(uid);
+            plant.MaxYieldMod = plant.YieldMod = 1;
+            plant.Dead = true;
+            Assert.That(bees.FlightPollinate(uid), Is.False);
+            plant.Dead = false;
+            Assert.That(bees.FlightPollinate(uid));
+            Assert.That(bees.FlightPollinate(uid), Is.False);
+            Assert.That(Server.EntMan.GetComponent<BeePollinatedComponent>(uid).AddedYieldMod, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task OnlyWorkersCanSpendVisits()
+    {
+        var map = await Pair.CreateTestMap();
+        var scouts = Server.System<BeeScoutSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            var uid = Server.EntMan.SpawnEntity("Beehive", map.GridCoords);
+            var hive = Server.EntMan.GetComponent<BeehiveComponent>(uid);
+            hive.Bees = 1;
+            hive.ScoutState = BeeScoutState.Home;
+            hive.VisitBudget = 1f;
+            scouts.UpdateVisits((uid, hive), 1f);
+            Assert.That(hive.VisitBudget, Is.Zero);
+            hive.Diet = BeehiveDiet.Meat;
+            Assert.That(SharedBeehiveSystem.ScoutsAtHome(hive), Is.Zero);
+            Assert.That(SharedBeehiveSystem.WorkersAtHome(hive), Is.EqualTo(1));
+        });
+    }
 
     /// <summary>
     /// A breathable test map with a hive, two frames and a queen without traits.

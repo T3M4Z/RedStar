@@ -45,19 +45,23 @@ public sealed partial class BeeErrandSystem
             return;
 
         var now = _timing.CurTime;
-        var xform = Transform(hive);
-
-        if (!SomeoneWatching(xform.Coordinates))
-        {
-            comp.PendingForagers.Clear();
-            return;
-        }
-
+        TransformComponent? xform = null;
         for (var i = comp.PendingForagers.Count - 1; i >= 0; i--)
         {
             var (tray, at) = comp.PendingForagers[i];
             if (now < at)
                 continue;
+
+            // Check observers at most once and only when a flight is due.
+            if (xform == null)
+            {
+                xform = Transform(hive);
+                if (!SomeoneWatching(xform.Coordinates))
+                {
+                    comp.PendingForagers.Clear();
+                    return;
+                }
+            }
 
             comp.PendingForagers.RemoveAt(i);
 

@@ -694,11 +694,14 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
     private void UpdatePause(Entity<BeehiveComponent> hive)
     {
         var totals = GetHiveTotals(hive);
-        hive.Comp.Pause = AirFor(hive.Comp, hive, totals);
+        var air = SampleAir(hive);
+        hive.Comp.Pause = AirFor(hive.Comp, air, totals);
+        if (totals.ColdTolerance == 0f && totals.HeatTolerance == 0f && totals.PressureTolerance == 0f)
+            return;
 
         // The colony's air traits show when they make a difference: working where a plain colony would stop, or the other
         // way round.
-        var plain = AirFor(hive.Comp, hive, new BeeTraitTotals());
+        var plain = AirFor(hive.Comp, air, new BeeTraitTotals());
         if (plain != BeehivePauseReason.None && hive.Comp.Pause == BeehivePauseReason.None)
             _queen.Reveal(hive, BeeTraitReveal.HardAir);
         else if (plain == BeehivePauseReason.None && hive.Comp.Pause != BeehivePauseReason.None)
@@ -712,19 +715,26 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
     /// </summary>
     public BeehivePauseReason AirFor(Entity<BeehiveComponent> hive, EntityUid uid)
     {
-        return AirFor(hive.Comp, uid, GetHiveTotals(hive));
+        return AirFor(hive.Comp, SampleAir(uid), GetHiveTotals(hive));
     }
 
-    private BeehivePauseReason AirFor(BeehiveComponent comp, EntityUid uid, BeeTraitTotals totals)
+    // A hotspot always stops work. Otherwise compare both tolerances against the same mixture.
+    private GasMixture? SampleAir(EntityUid uid)
     {
         var xform = Transform(uid);
         if (xform.GridUid is { } grid && xform.ParentUid == grid && TryComp<MapGridComponent>(grid, out var gridComp) &&
             _atmos.IsHotspotActive(grid, _map.TileIndicesFor(grid, gridComp, xform.Coordinates)))
         {
-            return BeehivePauseReason.Fire;
+            return null;
         }
 
-        var air = _atmos.GetContainingMixture((uid, xform), true) ?? GasMixture.SpaceGas;
+        return _atmos.GetContainingMixture((uid, xform), true) ?? GasMixture.SpaceGas;
+    }
+
+    private static BeehivePauseReason AirFor(BeehiveComponent comp, GasMixture? air, BeeTraitTotals totals)
+    {
+        if (air == null)
+            return BeehivePauseReason.Fire;
         if (air.Pressure < comp.MinPressure - totals.PressureTolerance)
             return BeehivePauseReason.Vacuum;
         if (air.Pressure > comp.MaxPressure + totals.PressureTolerance)

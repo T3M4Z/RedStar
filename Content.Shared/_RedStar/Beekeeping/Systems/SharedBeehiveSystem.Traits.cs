@@ -44,9 +44,9 @@ public abstract partial class SharedBeehiveSystem
     public BeeTraitTotals GetTotals(IReadOnlyList<ProtoId<BeeTraitPrototype>> traits)
     {
         var totals = new BeeTraitTotals();
-        foreach (var id in traits)
+        for (var i = 0; i < traits.Count; i++)
         {
-            if (!Proto.Resolve(id, out var trait))
+            if (!Proto.Resolve(traits[i], out var trait))
                 continue;
 
             totals.CombRate *= trait.CombRate;
