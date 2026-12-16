@@ -1,0 +1,76 @@
+name: Beekeeping CI
+
+on:
+  push:
+    branches:
+      - 'beekeeping/ci'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beekeeping-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    if: github.repository == 'T3M4Z/RedStar' && github.ref == 'refs/heads/beekeeping/ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_gcServer: '1'
+
+    steps:
+      - name: Checkout pinned source and engine
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Record source and SDK versions
+        run: |
+          git rev-parse HEAD
+          git submodule status --recursive
+          dotnet --info
+
+      - name: Restore dependencies
+        run: dotnet restore Content.IntegrationTests/Content.IntegrationTests.csproj
+
+      - name: Build client, server and tests
+        id: build
+        run: dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj --configuration DebugOpt --no-restore /m
+
+      - name: Run beekeeping integration tests
+        run: |
+          dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj \
+            --configuration DebugOpt --no-build --no-restore \
+            --filter 'FullyQualifiedName~Beekeeping' \
+            --logger 'trx;LogFileName=beekeeping.trx' \
+            --results-directory "$GITHUB_WORKSPACE/test-results/beekeeping" \
+            -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
+
+      - name: Run content unit tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          dotnet test Content.Tests/Content.Tests.csproj \
+            --configuration DebugOpt --no-build --no-restore \
+            --logger 'trx;LogFileName=content-tests.trx' \
+            --results-directory "$GITHUB_WORKSPACE/test-results/content" \
+            -- NUnit.ConsoleOut=0
+
+      - name: Archive test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: beekeeping-ci-results
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
