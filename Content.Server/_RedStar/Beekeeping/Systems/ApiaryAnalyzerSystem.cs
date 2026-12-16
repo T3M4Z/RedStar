@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Server.Destructible;
 using Content.Shared._RedStar.Beekeeping.Components;
 using Content.Shared._RedStar.Beekeeping.Data;
@@ -61,7 +60,11 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
             BuildState(target) is { } state)
         {
             UI.SetUiState(ent.Owner, ApiaryAnalyzerUiKey.Key, state);
+            return;
         }
+
+        // The entity can lose the scanned component while the user is still in range.
+        Stop(ent);
     }
 
     /// <summary>
@@ -87,8 +90,7 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
         else if (TryComp<BeeItemComponent>(target, out var bee))
         {
             state.Kind = bee.Role == BeeRole.Scout ? ApiaryScanKind.Scout : ApiaryScanKind.Pollinator;
-            var known = SharedBeehiveSystem.KnownOf(bee.Traits, bee.Known);
-            state.Traits.AddRange(known);
+            var known = SharedBeehiveSystem.KnownOf(bee.Traits, bee.Known, state.Traits);
             state.HiddenTraits = bee.Traits.Count - known.Count;
             state.Totals = _beehive.GetTotals(known);
             state.Charges = bee.Charges;
@@ -107,8 +109,7 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
     private void FillQueen(Entity<BeeQueenComponent> queen, ApiaryAnalyzerState state)
     {
         state.HasQueen = true;
-        var known = SharedBeehiveSystem.KnownOf(queen.Comp.Traits, queen.Comp.Known);
-        state.Traits.AddRange(known);
+        var known = SharedBeehiveSystem.KnownOf(queen.Comp.Traits, queen.Comp.Known, state.Traits);
         state.HiddenTraits = queen.Comp.Traits.Count - known.Count;
         state.Totals = _beehive.GetTotals(known);
         state.UsedSlots = _beehive.SlottedTraits(queen.Comp);
@@ -117,6 +118,9 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
         state.PayloadCap = queen.Comp.PayloadCap.Float();
         if (_solutions.TryGetSolution(queen.Owner, queen.Comp.Solution, out _, out var payload))
             state.Payload = payload.Volume.Float();
+
+        if (state.Kind != ApiaryScanKind.Queen)
+            return;
 
         state.Feeding = new ApiaryQueenFeeding
         {
@@ -137,7 +141,8 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
         state.Diet = comp.Diet;
         if (comp.Diet == BeehiveDiet.Meat)
             FillMeat(hive, state);
-        state.Bees = comp.Bees;
+        state.ColonySize = _beehive.ColonySize(hive);
+        state.Workers = SharedBeehiveSystem.WorkersAtHome(comp);
         state.OutBees = comp.OutBees;
         state.MaxBees = comp.MaxBees;
         state.Nectar = comp.Nectar;
@@ -147,7 +152,11 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
         state.NectarUse = _beehive.GetNectarUse(hive);
         state.BroodGoing = _beehive.IsBroodGoing(hive);
         // Bees back home are gone from the world but stay in the list until the next take-off clears it.
-        state.Foraging = comp.Foragers.Count(bee => !TerminatingOrDeleted(bee));
+        foreach (var bee in comp.Foragers)
+        {
+            if (!TerminatingOrDeleted(bee) && !EntityManager.IsQueuedForDeletion(bee))
+                state.Foraging++;
+        }
 
         if (_beehive.GetQueen(hive) is { } queenUid && TryComp<BeeQueenComponent>(queenUid, out var queen))
             FillQueen((queenUid, queen), state);
@@ -240,16 +249,19 @@ public sealed partial class ApiaryAnalyzerSystem : SharedApiaryAnalyzerSystem
         var total = 0f;
         foreach (var meat in _proto.EnumeratePrototypes<BeeMeatPrototype>())
         {
-            total += meat.WeightFor(meatComp.BloodTypes);
+            var weight = meat.WeightFor(meatComp.BloodTypes);
+            if (weight <= 0f)
+                continue;
+
+            total += weight;
+            state.MeatChances.Add(new ApiaryMeatChance { Meat = meat.ID, Percent = weight });
         }
 
         if (total > 0f)
         {
-            foreach (var meat in _proto.EnumeratePrototypes<BeeMeatPrototype>())
+            foreach (var chance in state.MeatChances)
             {
-                var weight = meat.WeightFor(meatComp.BloodTypes);
-                if (weight > 0f)
-                    state.MeatChances.Add(new ApiaryMeatChance { Meat = meat.ID, Percent = weight / total * 100f });
+                chance.Percent = chance.Percent / total * 100f;
             }
 
             state.MeatChances.Sort((a, b) => b.Percent.CompareTo(a.Percent));

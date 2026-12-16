@@ -102,7 +102,7 @@ public abstract partial class SharedApiaryAnalyzerSystem : EntitySystem
             Stop(ent);
     }
 
-    private void Stop(Entity<ApiaryAnalyzerComponent> ent)
+    protected void Stop(Entity<ApiaryAnalyzerComponent> ent)
     {
         if (ent.Comp.Target == null && ent.Comp.User == null)
             return;

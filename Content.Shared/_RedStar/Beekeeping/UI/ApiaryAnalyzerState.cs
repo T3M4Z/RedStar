@@ -58,7 +58,11 @@ public sealed class ApiaryAnalyzerState : BoundUserInterfaceState
     #region Hive
 
     public bool Wild;
-    public int Bees;
+    /// <summary>
+    /// Total occupied places, including the queen and bees temporarily away.
+    /// </summary>
+    public int ColonySize;
+    public int Workers;
     public int OutBees;
     public int MaxBees;
     public float Nectar;

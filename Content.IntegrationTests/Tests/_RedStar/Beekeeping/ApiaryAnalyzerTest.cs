@@ -56,12 +56,18 @@ public sealed class ApiaryAnalyzerTest : GameTest
             });
 
             Assert.That(slots.TryInsert(hive, comp.QueenSlot, queen, null));
+            comp.Bees = 3;
+            comp.ScoutState = BeeScoutState.Home;
+            comp.OutBees = 1;
             var full = analyzer.BuildState(hive);
             Assert.Multiple(() =>
             {
                 Assert.That(full!.HasQueen);
                 Assert.That(full.Traits, Is.EquivalentTo(new[] { "PestControl" }));
-                Assert.That(full.Bees, Is.EqualTo(comp.Bees));
+                Assert.That(full.ColonySize, Is.EqualTo(5), "three at home, one away and a queen");
+                Assert.That(full.Workers, Is.EqualTo(2), "the scout is not a worker");
+                Assert.That(full.OutBees, Is.EqualTo(1));
+                Assert.That(full.Feeding, Is.Null);
                 Assert.That(full.MaxBees, Is.EqualTo(comp.MaxBees));
             });
 

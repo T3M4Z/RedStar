@@ -126,10 +126,19 @@ public abstract partial class SharedBeehiveSystem
     /// <summary>
     /// The traits of the set that someone has seen at work: what the analyzer adds up and shows.
     /// </summary>
-    public static List<ProtoId<BeeTraitPrototype>> KnownOf(IEnumerable<ProtoId<BeeTraitPrototype>> traits,
-        IReadOnlyCollection<ProtoId<BeeTraitPrototype>> known)
+    public static List<ProtoId<BeeTraitPrototype>> KnownOf(IReadOnlyList<ProtoId<BeeTraitPrototype>> traits,
+        IReadOnlyCollection<ProtoId<BeeTraitPrototype>> known,
+        List<ProtoId<BeeTraitPrototype>>? result = null)
     {
-        return traits.Where(known.Contains).ToList();
+        result ??= new List<ProtoId<BeeTraitPrototype>>(traits.Count);
+        result.Clear();
+        for (var i = 0; i < traits.Count; i++)
+        {
+            if (known.Contains(traits[i]))
+                result.Add(traits[i]);
+        }
+
+        return result;
     }
 
     [SubscribeLocalEvent]

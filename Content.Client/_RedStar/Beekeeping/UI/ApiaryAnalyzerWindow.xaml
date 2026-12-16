@@ -112,6 +112,8 @@
                         <GridContainer Columns="2" HorizontalExpand="True" VerticalAlignment="Top">
                             <Label Text="{Loc apiary-analyzer-bees-home}" Margin="0 0 8 0" />
                             <Label Name="BeesHome" StyleClasses="LabelWeak" />
+                            <Label Text="{Loc apiary-analyzer-bees-away}" Margin="0 0 8 0" />
+                            <Label Name="BeesAway" StyleClasses="LabelWeak" />
                             <Label Text="{Loc apiary-analyzer-queen}" Margin="0 0 8 0" />
                             <Label Name="Queen" StyleClasses="LabelWeak" />
                             <Label Text="{Loc apiary-analyzer-egg}" Margin="0 0 8 0" />
