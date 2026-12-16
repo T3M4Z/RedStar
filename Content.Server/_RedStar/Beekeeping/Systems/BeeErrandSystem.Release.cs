@@ -4,6 +4,7 @@ using Content.Server.NPC.HTN;
 using Content.Shared._RedStar.Beekeeping;
 using Content.Shared._RedStar.Beekeeping.Components;
 using Content.Shared._RedStar.Beekeeping.Data;
+using Content.Shared._RedStar.Beekeeping.Systems;
 using Content.Shared._RedStar.Beekeeping.Visuals;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -15,6 +16,25 @@ namespace Content.Server._RedStar.Beekeeping.Systems;
 /// </summary>
 public sealed partial class BeeErrandSystem
 {
+    /// <summary>
+    /// Visual flights represent workers still counted at home. If a worker becomes a guard,
+    /// leaves or is taken by hand, end surplus flights without a second loss on termination.
+    /// </summary>
+    public void TrimForagers(BeehiveComponent hive, bool all = false)
+    {
+        var keep = all ? 0 : SharedBeehiveSystem.WorkersAtHome(hive);
+        while (hive.Foragers.Count > keep)
+        {
+            var uid = hive.Foragers[^1];
+            hive.Foragers.RemoveAt(hive.Foragers.Count - 1);
+            if (!TerminatingOrDeleted(uid) && TryComp<BeeErrandComponent>(uid, out var errand))
+            {
+                errand.Ended = true;
+                QueueDel(uid);
+            }
+        }
+    }
+
     /// <summary>
     /// Lets out the visible foragers whose time has come.
     /// </summary>
@@ -59,7 +79,8 @@ public sealed partial class BeeErrandSystem
     {
         var comp = hive.Comp;
         comp.Foragers.RemoveAll(f => TerminatingOrDeleted(f));
-        if (comp.Foragers.Count >= (limit ?? comp.MaxForagers) || !AreaHasRoom(hiveXform.Coordinates))
+        var capacity = Math.Min(limit ?? comp.MaxForagers, SharedBeehiveSystem.WorkersAtHome(comp));
+        if (comp.Foragers.Count >= capacity || !AreaHasRoom(hiveXform.Coordinates))
             return null;
 
         if (Release(hive, hiveXform, prototype ?? comp.PollinatorPrototype, target, route) is not { } bee)
@@ -74,7 +95,8 @@ public sealed partial class BeeErrandSystem
     /// </summary>
     public bool TrySpawnScout(Entity<BeehiveComponent> hive, TransformComponent hiveXform, List<EntityUid> found)
     {
-        if (found.Count == 0 ||
+        if (found.Count == 0 || _scout.ScoutFlying(hive.Comp) ||
+            SharedBeehiveSystem.ScoutsAtHome(hive.Comp) <= 0 ||
             !AreaHasRoom(hiveXform.Coordinates) ||
             Release(hive, hiveXform, hive.Comp.ScoutPrototype, found[0], null, kind: BeeErrandKind.Scout) is not { } bee)
         {
@@ -166,9 +188,15 @@ public sealed partial class BeeErrandSystem
     {
         var limit = _cfg.GetCVar(BeekeepingCVars.AreaBeeLimit);
         var radius = _cfg.GetCVar(BeekeepingCVars.AreaBeeRadius);
+        if (limit <= 0)
+            return false;
+
         _errandsNear.Clear();
-        _angryNear.Clear();
         _lookup.GetEntitiesInRange(coordinates, radius, _errandsNear);
+        if (_errandsNear.Count >= limit)
+            return false;
+
+        _angryNear.Clear();
         _lookup.GetEntitiesInRange(coordinates, radius, _angryNear);
         var count = _errandsNear.Count;
         foreach (var angry in _angryNear)

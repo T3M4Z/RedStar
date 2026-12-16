@@ -3,6 +3,8 @@ using Content.Server._RedStar.Beekeeping.Data;
 using Content.Server._RedStar.Beekeeping.Events;
 using Content.Server.NPC.HTN;
 using Content.Shared._RedStar.Beekeeping.Components;
+using Content.Shared._RedStar.Beekeeping.Data;
+using Content.Shared._RedStar.Beekeeping.Systems;
 using Content.Shared._RedStar.Beekeeping.Visuals;
 using Content.Shared.Audio;
 using Content.Shared.Damage.Systems;
@@ -24,8 +26,18 @@ public sealed partial class BeeErrandSystem
     [SubscribeLocalEvent]
     private void OnPickupAttempt(Entity<BeeErrandComponent> ent, ref GettingPickedUpAttemptEvent args)
     {
-        if (ent.Comp.Act != BeeErrandAct.None || ent.Comp.Kind is not (BeeErrandKind.Forage or BeeErrandKind.Return))
+        if (ent.Comp.Ended || EntityManager.IsQueuedForDeletion(ent.Owner) || ent.Comp.Act != BeeErrandAct.None ||
+            ent.Comp.Kind is not (BeeErrandKind.Forage or BeeErrandKind.Return) ||
+            ent.Comp.Kind == BeeErrandKind.Forage && !CanCatchForager(ent.Comp.Hive))
+        {
             args.Cancel();
+        }
+    }
+
+    private bool CanCatchForager(EntityUid hive)
+    {
+        return !TerminatingOrDeleted(hive) && TryComp<BeehiveComponent>(hive, out var comp) &&
+               _hive.TakeBeeBlocker(comp, BeeRole.Pollinator) == null;
     }
 
     /// <summary>
@@ -76,6 +88,14 @@ public sealed partial class BeeErrandSystem
     private void Catch(Entity<BeeItemComponent> bee, Entity<BeeErrandComponent> errand, EntityUid holder)
     {
         var hiveUid = errand.Comp.Hive;
+        // Forced container insertions can skip the pickup attempt. Never turn a visual
+        // forager into an extra uncounted item, or charge a second loss on deletion.
+        if (errand.Comp.Ended || errand.Comp.Kind == BeeErrandKind.Forage && !CanCatchForager(hiveUid))
+        {
+            End(errand);
+            return;
+        }
+
         if (!TerminatingOrDeleted(hiveUid) && TryComp<BeehiveComponent>(hiveUid, out var comp))
         {
             comp.Foragers.Remove(bee);
@@ -147,7 +167,21 @@ public sealed partial class BeeErrandSystem
         ent.Comp.Ended = true;
         hive.Foragers.Remove(ent);
         if (ent.Comp.Kind is BeeErrandKind.Forage or BeeErrandKind.Hunt)
-            _hive.RemoveHomeBee((ent.Comp.Hive, hive));
+        {
+            if (SharedBeehiveSystem.WorkersAtHome(hive) > 0)
+                _hive.RemoveHomeBee((ent.Comp.Hive, hive));
+        }
+        else if (ent.Comp.Kind == BeeErrandKind.Scout && hive.ScoutFlyer == ent.Owner)
+        {
+            // RecallScout clears this reference before queueing deletion. Only a genuine loss counts.
+            hive.ScoutFlyer = null;
+            if (SharedBeehiveSystem.ScoutsAtHome(hive) > 0)
+            {
+                hive.Bees--;
+                hive.ScoutState = BeeScoutState.Lost;
+                hive.ScoutReplaceAt = _timing.CurTime + hive.ScoutReplaceDelay;
+            }
+        }
 
         var ev = new BeeErrandLostEvent(ent, ent.Comp.Hive, ent.Comp.Kind);
         RaiseLocalEvent(ref ev);

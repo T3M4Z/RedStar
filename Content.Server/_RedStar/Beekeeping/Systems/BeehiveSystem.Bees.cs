@@ -81,7 +81,7 @@ public sealed partial class BeehiveSystem
     /// <summary>
     /// Why a bee of this role cannot be taken right now, as a locale id, or null if it can.
     /// </summary>
-    private string? TakeBeeBlocker(BeehiveComponent comp, BeeRole role)
+    internal string? TakeBeeBlocker(BeehiveComponent comp, BeeRole role)
     {
         if (comp.OutBees - comp.AngryOut >= comp.MaxOutBees)
             return "beekeeping-take-too-many";
@@ -100,8 +100,14 @@ public sealed partial class BeehiveSystem
             if (WorkersAtHome(comp) <= 0)
                 return "beekeeping-take-no-workers";
 
-            comp.RestingWorkers.RemoveAll(until => until <= Timing.CurTime);
-            if (WorkersAtHome(comp) <= comp.RestingWorkers.Count)
+            var ready = WorkersAtHome(comp);
+            foreach (var until in comp.RestingWorkers)
+            {
+                if (until > Timing.CurTime)
+                    ready--;
+            }
+
+            if (ready <= 0)
                 return "beekeeping-take-workers-tired";
         }
 
@@ -137,6 +143,7 @@ public sealed partial class BeehiveSystem
             _scout.RecallScout(comp);
         }
 
+        _errands.TrimForagers(comp);
         item.SourceHive = ent;
         _queen.GiveTraits(ent, (bee, item));
         item.CountedOutside = true;
@@ -175,7 +182,9 @@ public sealed partial class BeehiveSystem
     {
         string? reason = null;
 
-        if (!bee.Comp.CountedOutside || bee.Comp.SourceHive != hive.Owner)
+        if (!bee.Comp.CountedOutside || bee.Comp.SourceHive != hive.Owner ||
+            hive.Comp.OutBees <= hive.Comp.AngryOut || TerminatingOrDeleted(bee) ||
+            EntityManager.IsQueuedForDeletion(bee))
             reason = "beekeeping-return-wrong-hive";
         else if (TerminatingOrDeleted(hive))
             reason = "beekeeping-return-wrong-hive";
@@ -202,6 +211,7 @@ public sealed partial class BeehiveSystem
         }
         else if (bee.Comp.Worked)
         {
+            comp.RestingWorkers.RemoveAll(until => until <= Timing.CurTime);
             comp.RestingWorkers.Add(Timing.CurTime + comp.WorkedRest);
         }
 

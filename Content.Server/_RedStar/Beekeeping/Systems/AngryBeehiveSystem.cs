@@ -55,10 +55,6 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedContainerSystem _container = default!;
-    [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private MeatBeehiveSystem _meat = default!;
-    [Dependency] private StackSystem _stack = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private BeeQueenSystem _queen = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
@@ -73,7 +69,6 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private BloodstreamSystem _bloodstream = default!;
-    [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
 
@@ -89,6 +84,7 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
         UpdateProofTargets();
     }
 
+    private readonly Dictionary<EntityUid, bool> _proofThisSweep = new();
     private TimeSpan _nextProofCheck;
     private const float ProofCheckRange = 4f;
 
@@ -217,6 +213,7 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
         if (released > 0)
         {
             _hive.UpdateAmbience(hive);
+            _errands.TrimForagers(comp);
             _queen.Reveal(hive, BeeTraitReveal.Anger);
         }
 
@@ -437,7 +434,9 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnHiveTerminating(Entity<BeehiveComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (ent.Comp.Bees <= 0)
+        _scout.RecallScout(ent.Comp);
+        _errands.TrimForagers(ent.Comp, all: true);
+        if (ent.Comp.Broken || ent.Comp.Bees <= 0)
             return;
 
         // The whole grid or map is going away (a round restart, a deleted shuttle): nowhere to fly to.
@@ -522,6 +521,7 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
             return;
 
         _nextProofCheck = now + TimeSpan.FromSeconds(0.5);
+        _proofThisSweep.Clear();
 
         var bees = EntityQueryEnumerator<BeehiveAngryBeeComponent, FactionExceptionComponent, TransformComponent>();
         while (bees.MoveNext(out var uid, out _, out var exceptions, out var xform))
@@ -545,7 +545,12 @@ public sealed partial class AngryBeehiveSystem : EntitySystem
             if (target.Owner == bee.Owner || HasComp<BeehiveAngryBeeComponent>(target) || HasComp<BeehiveAngryQueenComponent>(target))
                 continue;
 
-            var proof = IsStingProof(target);
+            if (!_proofThisSweep.TryGetValue(target.Owner, out var proof))
+            {
+                proof = IsStingProof(target);
+                _proofThisSweep.Add(target.Owner, proof);
+            }
+
             var ignored = _faction.IsIgnored(bee.AsNullable(), target);
             if (proof && !ignored)
             {

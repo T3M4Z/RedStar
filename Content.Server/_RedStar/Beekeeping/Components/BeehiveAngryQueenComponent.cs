@@ -5,7 +5,7 @@ namespace Content.Server._RedStar.Beekeeping.Components;
 /// hits her. The queen item rides inside her; once she has seen no target for a while she lands, and the item is
 /// dropped where she is. Killed, she is lost with the item.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class BeehiveAngryQueenComponent : Component
 {
     /// <summary>
@@ -44,16 +44,16 @@ public sealed partial class BeehiveAngryQueenComponent : Component
     [DataField]
     public TimeSpan MaxAngry = TimeSpan.FromMinutes(3);
 
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan AngrySince;
 
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan LastSeenTarget;
 
     [ViewVariables]
     public bool HadTargets;
 
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan NextCheck;
 
     /// <summary>

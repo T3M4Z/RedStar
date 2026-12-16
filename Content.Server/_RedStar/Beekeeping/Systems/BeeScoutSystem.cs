@@ -164,9 +164,11 @@ public sealed partial class BeeScoutSystem : EntitySystem
         if (TerminatingOrDeleted(hiveUid) || !TryComp<BeehiveComponent>(hiveUid, out var comp) || scout.Comp.Found is not { } found)
             return;
 
+        if (comp.ScoutFlyer != scout.Owner)
+            return;
+
+        comp.ScoutFlyer = null;
         Learn((hiveUid, comp), found);
-        if (comp.ScoutFlyer == scout.Owner)
-            comp.ScoutFlyer = null;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using Content.Server._RedStar.Beekeeping.Components;
 using Content.Server._RedStar.Beekeeping.Systems;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._RedStar.Beekeeping.Components;
+using Content.Shared._RedStar.Beekeeping.Data;
 using Content.Shared.Atmos;
 using Content.Shared.CCVar;
 using Content.Shared.Hands.EntitySystems;
@@ -126,6 +127,89 @@ public sealed class BeeErrandTest : GameTest
             Assert.That(bee, Is.Not.Null);
             server.EntMan.DeleteEntity(bee!.Value);
             Assert.That(hive.Comp.Bees, Is.EqualTo(4), "the colony lost the bee");
+        });
+    }
+
+    [Test]
+    public async Task CatchingCannotBypassTheOutsideLimit()
+    {
+        await Build(await Pair.CreateTestMap());
+        await Server.WaitAssertion(() =>
+        {
+            var entities = Server.EntMan;
+            var hive = entities.GetComponent<BeehiveComponent>(_hive);
+            var position = entities.GetComponent<TransformComponent>(_hive);
+            hive.MaxOutBees = 1;
+            var errands = Server.System<BeeErrandSystem>();
+            var first = errands.TrySpawnForager((_hive, hive), position, _tray);
+            var second = errands.TrySpawnForager((_hive, hive), position, _tray);
+            Assert.That(first, Is.Not.Null);
+            Assert.That(second, Is.Not.Null);
+            var hands = Server.System<SharedHandsSystem>();
+            var user = entities.SpawnAttachedTo("MobHuman", position.Coordinates);
+            Assert.That(hands.TryPickupAnyHand(user, first!.Value), Is.True);
+            Assert.That(hands.TryPickupAnyHand(user, second!.Value), Is.False);
+            Assert.That(hive.OutBees, Is.EqualTo(1));
+            Assert.That(hive.Bees, Is.EqualTo(4));
+
+            var item = entities.GetComponent<BeeItemComponent>(first.Value);
+            var hives = Server.System<BeehiveSystem>();
+            Assert.That(hives.TryReturnBee((_hive, hive), (first.Value, item), null), Is.True);
+            Assert.That(hives.TryReturnBee((_hive, hive), (first.Value, item), null), Is.False);
+            Assert.That(hive.OutBees, Is.Zero);
+            Assert.That(hive.Bees, Is.EqualTo(5));
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task OnlyLosingTheScoutCostsABee(bool recall)
+    {
+        await Build(await Pair.CreateTestMap());
+        await Server.WaitAssertion(() =>
+        {
+            var entities = Server.EntMan;
+            var hive = entities.GetComponent<BeehiveComponent>(_hive);
+            var position = entities.GetComponent<TransformComponent>(_hive);
+            Assert.That(Server.System<BeeErrandSystem>().TrySpawnScout((_hive, hive), position, [_tray]), Is.True);
+            var flyer = hive.ScoutFlyer!.Value;
+            if (recall)
+                Server.System<BeeScoutSystem>().RecallScout(hive);
+            else
+                entities.DeleteEntity(flyer);
+        });
+        await RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            var hive = Server.EntMan.GetComponent<BeehiveComponent>(_hive);
+            Assert.That(hive.ScoutFlyer, Is.Null);
+            Assert.That(hive.Bees, Is.EqualTo(recall ? 5 : 4));
+            Assert.That(hive.ScoutState, Is.EqualTo(recall ? BeeScoutState.Home : BeeScoutState.Lost));
+        });
+    }
+
+    [Test]
+    public async Task WithdrawingLastWorkerCancelsItsFlightWithoutLosingScout()
+    {
+        await Build(await Pair.CreateTestMap());
+        await Server.WaitAssertion(() =>
+        {
+            var entities = Server.EntMan;
+            var hive = entities.GetComponent<BeehiveComponent>(_hive);
+            var position = entities.GetComponent<TransformComponent>(_hive);
+            var errands = Server.System<BeeErrandSystem>();
+            hive.Bees = 2;
+            Assert.That(errands.TrySpawnForager((_hive, hive), position, _tray), Is.Not.Null);
+            Assert.That(errands.TrySpawnForager((_hive, hive), position, _tray), Is.Null);
+            Assert.That(Server.System<BeehiveSystem>().RemoveHomeBee((_hive, hive)), Is.True);
+            Assert.That(hive.Foragers, Is.Empty);
+        });
+        await RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            var comp = Server.EntMan.GetComponent<BeehiveComponent>(_hive);
+            Assert.That(comp.Bees, Is.EqualTo(1));
+            Assert.That(comp.ScoutState, Is.EqualTo(BeeScoutState.Home));
         });
     }
 

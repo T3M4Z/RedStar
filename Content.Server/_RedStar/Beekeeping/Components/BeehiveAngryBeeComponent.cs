@@ -8,7 +8,7 @@ namespace Content.Server._RedStar.Beekeeping.Components;
 /// (<see cref="BeeErrandSystem.SendHome"/>); killed, or not home in time, it is lost to the colony. Its sting carries the payload it took from the queen.
 /// Someone in a sealed suit (outer clothing that holds pressure plus a helmet) is not hurt by it.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class BeehiveAngryBeeComponent : Component
 {
     /// <summary>
@@ -35,10 +35,10 @@ public sealed partial class BeehiveAngryBeeComponent : Component
     /// <summary>
     /// When it turns home, and when it is given up if it is not home by then.
     /// </summary>
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan ReturnAt;
 
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan? GiveUpAt;
 
     /// <summary>

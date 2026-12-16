@@ -179,8 +179,14 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
     [SubscribeLocalEvent]
     private void OnHiveDestroyed(Entity<BeehiveComponent> ent, ref DestructionEventArgs args)
     {
+        if (ent.Comp.Broken)
+            return;
+
+        ent.Comp.Broken = true;
         ent.Comp.KnownSources.Clear();
+        ent.Comp.PendingForagers.Clear();
         _scout.RecallScout(ent.Comp);
+        _errands.TrimForagers(ent.Comp, all: true);
 
         var ev = new BeehiveBrokenEvent(ent);
         RaiseLocalEvent(ref ev);
@@ -212,7 +218,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
         var query = EntityQueryEnumerator<BeehiveComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            if (now < comp.NextUpdate)
+            if (comp.Broken || now < comp.NextUpdate)
                 continue;
 
             // The clamp defers the rest of a long hitch to later updates instead of losing it.
@@ -343,6 +349,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
             comp.Bees >= comp.ScoutReplaceMinBees)
         {
             comp.ScoutState = BeeScoutState.Home;
+            _errands.TrimForagers(comp);
         }
     }
 
@@ -357,10 +364,11 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
 
         var scoutLeft = WorkersAtHome(comp) == 0 && comp.ScoutState == BeeScoutState.Home;
         comp.Bees--;
-
+        _errands.TrimForagers(comp);
         if (!scoutLeft)
             return true;
 
+        _scout.RecallScout(comp);
         comp.ScoutState = BeeScoutState.Lost;
         comp.ScoutReplaceAt = Timing.CurTime;
 
@@ -420,7 +428,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
             {
                 comp.BeeProgress -= beeCost;
                 comp.Bees++;
-                if (comp.ScoutState == BeeScoutState.Lost)
+                if (comp.ScoutState == BeeScoutState.Lost && Timing.CurTime >= comp.ScoutReplaceAt)
                     comp.ScoutState = BeeScoutState.Home;
                 var rate = Math.Max(traits.LayRate, 0.01f);
                 comp.NextLay = Timing.CurTime + comp.LayInterval / rate;

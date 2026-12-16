@@ -17,6 +17,12 @@ namespace Content.Shared._RedStar.Beekeeping.Components;
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class BeehiveComponent : Component
 {
+    /// <summary>
+    /// Destruction has already released this colony and its resources.
+    /// </summary>
+    [ViewVariables]
+    public bool Broken;
+
     #region Slots
 
     /// <summary>
