@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._RedStar.Beekeeping.Components;
 using Content.Server._RedStar.Beekeeping.Systems;
@@ -6,6 +7,7 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Shared._RedStar.Beekeeping.Components;
 using Content.Shared._RedStar.Beekeeping.Data;
 using Content.Shared.Atmos;
+using Content.Shared.Botany.Systems;
 using Content.Shared.CCVar;
 using Content.Shared.Hands.EntitySystems;
 using Robust.Shared.Configuration;
@@ -70,6 +72,35 @@ public sealed class BeeErrandTest : GameTest
             server.EntMan.GetComponent<BeehiveComponent>(_hive).Bees = 5;
         });
         await RunTicksSync(10);
+    }
+
+    [Test]
+    public async Task ScoutPrefersTheNearestUnknownLivingTray()
+    {
+        var map = await Pair.CreateTestMap();
+        await Build(map);
+        await Server.WaitAssertion(() =>
+        {
+            var entities = Server.EntMan;
+            var near = entities.SpawnEntity("HydroponicsTrayEmpty", new EntityCoordinates(map.Grid, 2.5f, 1.5f));
+            var trays = Server.System<PlantTraySystem>();
+            foreach (var tray in new[] { near, _tray })
+            {
+                var coords = entities.GetComponent<TransformComponent>(tray).Coordinates;
+                trays.PlantingPlantInTray(tray, entities.SpawnEntity("WheatPlants", coords));
+            }
+
+            var scout = Server.System<BeeScoutSystem>();
+            var hive = new Entity<BeehiveComponent>(_hive, entities.GetComponent<BeehiveComponent>(_hive));
+            var found = new List<EntityUid>();
+            scout.FindNewTrays(hive, 1, found);
+            Assert.That(found, Is.EqualTo(new[] { near }));
+            scout.AddSource(hive, near, Server.Timing.CurTime);
+            scout.FindNewTrays(hive, 1, found);
+            Assert.That(found, Is.EqualTo(new[] { _tray }));
+            scout.FindNewTrays(hive, 0, found);
+            Assert.That(found, Is.Empty);
+        });
     }
 
     [Test]

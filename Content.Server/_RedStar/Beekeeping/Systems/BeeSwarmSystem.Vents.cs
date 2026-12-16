@@ -1,10 +1,4 @@
 using Content.Server._RedStar.Beekeeping.Components;
-using Content.Server.Atmos.Piping.Unary.Components;
-using Content.Server.NodeContainer.EntitySystems;
-using Content.Server.NodeContainer.Nodes;
-using Content.Shared.NodeContainer;
-using Content.Shared.NodeContainer.NodeGroups;
-using Content.Shared.Tools.Systems;
 using Content.Shared._RedStar.Beekeeping.Data;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -19,18 +13,13 @@ namespace Content.Server._RedStar.Beekeeping.Systems;
 /// </summary>
 public sealed partial class BeeSwarmSystem
 {
-    [Dependency] private WeldableSystem _weldable = default!;
-    [Dependency] private NodeContainerSystem _nodeContainer = default!;
+    [Dependency] private BeeVentSystem _vents = default!;
+    private readonly List<EntityUid> _bestExits = [];
 
     /// <summary>
     /// How far around a place a meat swarm counts the living creatures when it looks for a quiet one, in tiles.
     /// </summary>
     public const float QuietRadius = 8f;
-
-    private readonly HashSet<Entity<GasVentPumpComponent>> _ventsNear = new();
-    private readonly List<Entity<GasVentPumpComponent>> _ventCandidates = new();
-    private readonly List<EntityUid> _ventExits = new();
-    private readonly Dictionary<INodeGroup, List<EntityUid>> _networkCache = new();
 
     /// <summary>
     /// A vent in sight of <paramref name="origin"/> on its grid and another vent of the same network on the same map
@@ -42,56 +31,7 @@ public sealed partial class BeeSwarmSystem
         MapCoordinates originMap,
         float range)
     {
-        _ventsNear.Clear();
-        _lookup.GetEntitiesInRange(originMap, range, _ventsNear);
-
-        _ventCandidates.Clear();
-        _networkCache.Clear();
-        foreach (var vent in _ventsNear)
-        {
-            if (TerminatingOrDeleted(vent) ||
-                Transform(vent).GridUid != grid ||
-                _weldable.IsWelded(vent) ||
-                !_scout.ClearFlightPath(originMap, _transform.GetMapCoordinates(vent), origin, vent) ||
-                CachedNetwork(vent) is not { } network ||
-                !network.Exists(other => other != vent.Owner))
-            {
-                continue;
-            }
-
-            _ventCandidates.Add(vent);
-        }
-
-        if (_ventCandidates.Count == 0)
-        {
-            _networkCache.Clear();
-            return null;
-        }
-
-        var entry = _random.Pick(_ventCandidates);
-        var exits = CachedNetwork(entry)!.FindAll(other => other != entry.Owner);
-        _networkCache.Clear();
-        return (entry.Owner, _random.Pick(exits), exits);
-    }
-
-    /// <summary>
-    /// Every usable vent of the vent's network, the vent itself included, worked out once per search.
-    /// </summary>
-    private List<EntityUid>? CachedNetwork(Entity<GasVentPumpComponent> vent)
-    {
-        if (!_nodeContainer.TryGetNode<PipeNode>(vent.Owner, vent.Comp.Inlet, out var node) ||
-            node.NodeGroup is not { } group)
-        {
-            return null;
-        }
-
-        if (_networkCache.TryGetValue(group, out var cached))
-            return cached;
-
-        FindNetworkVents(vent);
-        var all = new List<EntityUid>(_ventExits) { vent.Owner };
-        _networkCache[group] = all;
-        return all;
+        return _vents.SwarmRoute(origin, grid, originMap, range);
     }
 
     /// <summary>
@@ -101,11 +41,7 @@ public sealed partial class BeeSwarmSystem
     public List<EntityUid> NestExits(EntityUid entry, float range, EntityUid grid,
         IReadOnlyCollection<EntProtoId>? nestParents = null)
     {
-        if (!TryComp<GasVentPumpComponent>(entry, out var pump))
-            return [];
-
-        FindNetworkVents((entry, pump));
-        return NestExits(new List<EntityUid>(_ventExits), range, grid, nestParents);
+        return NestExits(_vents.OtherExits(entry), range, grid, nestParents);
     }
 
     /// <summary>
@@ -133,53 +69,40 @@ public sealed partial class BeeSwarmSystem
     /// </summary>
     public EntityUid? RichestExit(List<EntityUid> exits, float radius)
     {
-        var most = 0;
-        var counts = new List<int>(exits.Count);
-        foreach (var vent in exits)
-        {
-            var count = _meat.CountDietPlants(_transform.GetMapCoordinates(vent), radius);
-            counts.Add(count);
-            most = Math.Max(most, count);
-        }
-
-        if (most <= 0)
-            return null;
-
-        var best = new List<EntityUid>();
-        for (var i = 0; i < exits.Count; i++)
-        {
-            if (counts[i] == most)
-                best.Add(exits[i]);
-        }
-
-        return _random.Pick(best);
+        return BestExit(exits, radius, plants: true);
     }
 
     /// <summary>
-    /// Of the given exits, the one with the fewest living creatures around it, by chance among equals.
+    /// Prefer exits with fewer living creatures nearby. Break ties uniformly.
     /// </summary>
     public EntityUid? QuietestExit(List<EntityUid> exits, float radius)
     {
-        if (exits.Count == 0)
-            return null;
+        return BestExit(exits, radius, plants: false);
+    }
 
-        var fewest = int.MaxValue;
-        var counts = new List<int>(exits.Count);
+    private EntityUid? BestExit(List<EntityUid> exits, float radius, bool plants)
+    {
+        _bestExits.Clear();
+        // A plant colony needs at least one plant. For a meat colony even a busy
+        // exit is eligible when there is no quieter alternative.
+        var best = plants ? 1 : int.MinValue;
         foreach (var vent in exits)
         {
-            var count = _meat.CountLivingNear(_transform.GetMapCoordinates(vent), radius);
-            counts.Add(count);
-            fewest = Math.Min(fewest, count);
+            var origin = _transform.GetMapCoordinates(vent);
+            var score = plants ? _meat.CountDietPlants(origin, radius) : -_meat.CountLivingNear(origin, radius);
+            if (score < best)
+                continue;
+
+            if (score > best)
+            {
+                _bestExits.Clear();
+                best = score;
+            }
+
+            _bestExits.Add(vent);
         }
 
-        var best = new List<EntityUid>();
-        for (var i = 0; i < exits.Count; i++)
-        {
-            if (counts[i] == fewest)
-                best.Add(exits[i]);
-        }
-
-        return _random.Pick(best);
+        return _bestExits.Count > 0 ? _random.Pick(_bestExits) : null;
     }
 
     /// <summary>
@@ -187,43 +110,7 @@ public sealed partial class BeeSwarmSystem
     /// </summary>
     public EntityUid? QuietestExit(EntityUid entry, float radius)
     {
-        if (!TryComp<GasVentPumpComponent>(entry, out var pump))
-            return null;
-
-        FindNetworkVents((entry, pump));
-        return QuietestExit(new List<EntityUid>(_ventExits), radius);
-    }
-
-    /// <summary>
-    /// Fills <c>_ventExits</c> with every other vent pump of the entry's pipe network that is not welded and is on
-    /// its map. It goes through the vent pumps (a few dozen on a station) and compares their networks, not through
-    /// every pipe of the network (thousands).
-    /// </summary>
-    private void FindNetworkVents(Entity<GasVentPumpComponent> entry)
-    {
-        _ventExits.Clear();
-        if (!_nodeContainer.TryGetNode<PipeNode>(entry.Owner, entry.Comp.Inlet, out var node) ||
-            node.NodeGroup is not { } group)
-        {
-            return;
-        }
-
-        var map = Transform(entry).MapID;
-        var vents = EntityQueryEnumerator<GasVentPumpComponent, NodeContainerComponent, TransformComponent>();
-        while (vents.MoveNext(out var uid, out var pump, out var ventNodes, out var xform))
-        {
-            if (uid == entry.Owner ||
-                xform.MapID != map ||
-                !_nodeContainer.TryGetNode<PipeNode>(ventNodes, pump.Inlet, out var ventNode) ||
-                ventNode.NodeGroup != group ||
-                TerminatingOrDeleted(uid) ||
-                _weldable.IsWelded(uid))
-            {
-                continue;
-            }
-
-            _ventExits.Add(uid);
-        }
+        return QuietestExit(_vents.OtherExits(entry), radius);
     }
 
     /// <summary>

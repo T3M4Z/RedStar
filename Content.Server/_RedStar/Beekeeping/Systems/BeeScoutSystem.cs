@@ -30,7 +30,7 @@ public sealed partial class BeeScoutSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
 
     private readonly List<EntityUid> _found = [];
-    private readonly List<(EntityUid Tray, float Distance)> _candidates = [];
+    private readonly List<(EntityUid Tray, MapCoordinates Position, float Distance)> _candidates = [];
 
     /// <summary>
     /// While the scout is home it flies out every so often; the pause between trips starts when it is back. A scout
@@ -71,10 +71,11 @@ public sealed partial class BeeScoutSystem : EntitySystem
         if (now < comp.NextScoutTrip)
             return;
 
-        comp.NextScoutTrip = ScoutTrip(hive) ? TimeSpan.Zero : now + RandomTrip(comp);
+        var totals = _hive.GetHiveTotals(hive);
+        comp.NextScoutTrip = ScoutTrip(hive, totals) ? TimeSpan.Zero : now + RandomTrip(comp, totals.ScoutPause);
     }
 
-    private TimeSpan RandomTrip(BeehiveComponent comp, float pause = 1f)
+    private TimeSpan RandomTrip(BeehiveComponent comp, float pause)
     {
         var min = comp.ScoutTripMin.TotalSeconds;
         var max = Math.Max(min, comp.ScoutTripMax.TotalSeconds);
@@ -84,9 +85,9 @@ public sealed partial class BeeScoutSystem : EntitySystem
     /// <summary>
     /// The scout looks for trays it does not know yet and flies to the first of them. Returns false if it found none.
     /// </summary>
-    public bool ScoutTrip(Entity<BeehiveComponent> hive)
+    private bool ScoutTrip(Entity<BeehiveComponent> hive, BeeTraitTotals totals)
     {
-        var finds = Math.Clamp(hive.Comp.ScoutFinds + _hive.GetHiveTotals(hive).ScoutFinds, 1, 5);
+        var finds = Math.Clamp(hive.Comp.ScoutFinds + totals.ScoutFinds, 1, 5);
         FindNewTrays(hive, finds, _found);
         if (_found.Count == 0)
             return false;
@@ -109,6 +110,9 @@ public sealed partial class BeeScoutSystem : EntitySystem
     public void FindNewTrays(Entity<BeehiveComponent> hive, int max, List<EntityUid> found)
     {
         found.Clear();
+        if (max <= 0)
+            return;
+
         var comp = hive.Comp;
         var xform = Transform(hive);
         if (xform.GridUid is not { } grid)
@@ -133,14 +137,18 @@ public sealed partial class BeeScoutSystem : EntitySystem
 
             var trayMap = _transform.GetMapCoordinates(tray, trayXform);
             var distance = (trayMap.Position - hiveMap.Position).Length();
-            if (distance <= comp.VisitRange && ClearFlightPath(hiveMap, trayMap, hive, tray))
-                _candidates.Add((tray, distance));
+            if (distance <= comp.VisitRange)
+                _candidates.Add((tray, trayMap, distance));
         }
 
+        _foundTrays.Clear();
+        // Raycast only until the nearest reachable trays fill this trip.
         _candidates.Sort((a, b) => a.Distance.CompareTo(b.Distance));
         for (var i = 0; i < _candidates.Count && found.Count < max; i++)
         {
-            found.Add(_candidates[i].Tray);
+            var candidate = _candidates[i];
+            if (ClearFlightPath(hiveMap, candidate.Position, hive, candidate.Tray))
+                found.Add(candidate.Tray);
         }
     }
 
