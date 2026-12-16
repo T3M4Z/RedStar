@@ -103,7 +103,7 @@
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Опыление сборщицами</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Как часто рабочая, пока летает к растению, сама повышает его следующий урожай.</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Сот со срезки</Box></ColorBox>
-<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Во сколько раз больше сот даёт срез рамки.</Box></ColorBox>
+<ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Множитель выхода для сот, которые построила эта семья.</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Воска с крышек</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Сколько воска добавляется к первому срезу запечатанной рамки.</Box></ColorBox>
 <ColorBox OutlineColor="#5B5C6E"><Box Margin="4" HorizontalAlignment="Left">Стойкость к холоду, жаре и давлению</Box></ColorBox>

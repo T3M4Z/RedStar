@@ -84,13 +84,16 @@ public sealed partial class BeeFrameComponent : Component
     public float CutDelay = 1f;
 
     /// <summary>
-    /// What the colony that built the combs gives when they are cut: extra wax from the caps, and combs as a factor.
+    /// Extra wax from the colony that actually sealed this frame.
     /// </summary>
     [ViewVariables]
     public int ColonyCapWax;
 
+    /// <summary>
+    /// Extra combs earned during this harvest. Moving a frame cannot change the yield of existing combs.
+    /// </summary>
     [ViewVariables]
-    public float ColonyCombYield = 1f;
+    public float YieldBonus;
 
     /// <summary>
     /// A full frame whose wax caps were cut off: it shows as a honey frame until the combs are cut too.

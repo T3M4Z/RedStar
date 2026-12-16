@@ -453,7 +453,7 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
         comp.Nectar -= made * combCost;
 
         var changed = false;
-        while (comp.CombProgress >= 1f && (comp.Wild ? AddWildComb(hive) : AddComb(hive, _frames)))
+        while (comp.CombProgress >= 1f && (comp.Wild ? AddWildComb(hive) : AddComb(hive, _frames, traits)))
         {
             comp.CombProgress -= 1f;
             changed = true;
@@ -520,7 +520,9 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
     /// <summary>
     /// Adds one comb to the first frame that is not full.
     /// </summary>
-    private bool AddComb(Entity<BeehiveComponent> hive, List<Entity<BeeFrameComponent>> frames)
+    private bool AddComb(Entity<BeehiveComponent> hive,
+        List<Entity<BeeFrameComponent>> frames,
+        BeeTraitTotals traits)
     {
         for (var i = 0; i < frames.Count; i++)
         {
@@ -529,13 +531,13 @@ public sealed partial class BeehiveSystem : SharedBeehiveSystem
                 continue;
 
             frame.Comp.Combs++;
-            // New honey on a frame whose caps were cut: it is filling again and caps when full.
-            frame.Comp.Uncapped = false;
+            frame.Comp.YieldBonus += traits.CombYield - 1f;
             _queen.TakeCombPayload(hive, frame.Comp);
-            // The frame keeps what the colony that built its combs gives when they are cut.
-            var totals = GetHiveTotals(hive);
-            frame.Comp.ColonyCapWax = totals.CapWax;
-            frame.Comp.ColonyCombYield = totals.CombYield;
+
+            // Extending a frame after removing its caps must not award another set of caps.
+            if (GetFill(frame.Comp) == BeeFrameFill.Wax)
+                frame.Comp.ColonyCapWax = traits.CapWax;
+
             Dirty(frame);
             UpdateFrameAppearance(frame);
             return true;
