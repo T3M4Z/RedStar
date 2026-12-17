@@ -36,7 +36,7 @@ public sealed partial class CorrectionalLaborSystem
             });
         }
 
-        if (account.EscortDelivered || account.Trust == 0)
+        if (!account.Filed || account.EscortDelivered || account.Trust == 0)
             return;
 
         if (!order.Sponsor.IsValid())
@@ -99,7 +99,7 @@ public sealed partial class CorrectionalLaborSystem
         }
     }
 
-    private void Deliver(EntityUid worker, CorrectionalLaborOrder order)
+    private void Deliver(EntityUid device, EntityUid worker, CorrectionalLaborOrder order)
     {
         if (!order.Accepted || !StaffPresent(order.Sponsor, worker, false) ||
             !StaffPresent(order.Escort, worker, true))
@@ -108,6 +108,6 @@ public sealed partial class CorrectionalLaborSystem
             return;
         }
 
-        Recycle(worker, order, true);
+        Recycle(device, worker, order, true);
     }
 }

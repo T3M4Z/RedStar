@@ -80,3 +80,6 @@ ent-RS14PrisonRamen = brig ramen cup
 rs-labor-lab-inactive = No active detention order. The account is retained.
 rs-labor-lab-clean = Rig removed. Restart the round to clear transformed items.
 rs-labor-deliver-unpaid = Deliver a new pair under escort (petition only, no voucher)
+ent-RS14PrisonWorkshop = brig recycling press
+rs-labor-press-info = One salty and one sweet wrapper make one steel sheet. Batches left: { $left }. Only the first cleanup pays. At zero, escorted deliveries give no steel.
+rs-labor-press = Press another pair (steel only, no voucher)

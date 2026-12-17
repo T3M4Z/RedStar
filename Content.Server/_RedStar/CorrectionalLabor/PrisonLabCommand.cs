@@ -228,7 +228,7 @@ public sealed partial class CorrectionalLaborSystem
                 (0, 2) => "RS14PrisonTerminal",
                 (1, 2) => "RS14PrisonShop",
                 (-2, 0) => "RS14PrisonHeater",
-                (2, 0) => "RS14CorrectionalLaborStation",
+                (2, 0) => mode == "legacy" ? "RS14CorrectionalLaborStation" : "RS14PrisonWorkshop",
                 (1, -2) => "RS14PrisonStaff",
                 _ => "Grille",
             };
@@ -237,8 +237,12 @@ public sealed partial class CorrectionalLaborSystem
 
         Place("DrinkWaterBottleFull", -1, 0);
         Place("RS14PrisonRamen", -1, 0);
-        Place("FoodPacketChipsTrash", 1, 1);
-        Place("FoodPacketChocolateTrash", 1, 1);
+        var batches = mode switch { "legacy" => 1, "single" => 2, _ => 4 };
+        for (var batch = 0; batch < batches; batch++)
+        {
+            Place("FoodPacketChipsTrash", 1, 0);
+            Place("FoodPacketChocolateTrash", 1, -1);
+        }
         lab.OwnerId = owner;
         lab.Original = body;
         if (mode is "full" or "legacy")

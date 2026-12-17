@@ -179,3 +179,14 @@
   - type: Solution
     solution:
       maxVol: 35
+
+# Explicit opt-in for the sandbox workshop. Two packets contain 2 x 100 Steel.
+- type: entity
+  parent: RS14CorrectionalLaborStation
+  id: RS14PrisonWorkshop
+  name: brig recycling press
+  components:
+  - type: CorrectionalLaborStation
+    device: Recycler
+    recoveredProduct: SheetSteel1
+    batchLimit: 2
