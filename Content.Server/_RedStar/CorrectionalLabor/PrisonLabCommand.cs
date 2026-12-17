@@ -48,12 +48,13 @@ public sealed partial class PrisonTestComponent : Component
 {
     public NetUserId OwnerId;
     public EntityUid Original;
-    public EntityUid Worker;
+    public readonly List<PrisonTestInmate> Inmates = new();
+    public int Selected;
     public EntityUid Guard;
     public EntityUid Janitor;
-    public StationRecordKey Key;
-    public string Dna = string.Empty;
 }
+
+public sealed record PrisonTestInmate(EntityUid Body, StationRecordKey Key, string Dna);
 
 public sealed partial class CorrectionalLaborSystem
 {
@@ -83,11 +84,29 @@ public sealed partial class CorrectionalLaborSystem
         }
 
         if (lab == null)
-            return args[0] == "setup" && SetupLab(owner, body);
+            return args[0] == "setup" && (args.Length == 1 ||
+                args.Length == 2 && args[1] is "single" or "common" or "full") &&
+                SetupLab(owner, body, args.Length == 1 ? "legacy" : args[1]);
+
+        if (args is ["select", "1" or "2"])
+        {
+            var index = args[1] == "1" ? 0 : 1;
+            if (index >= lab.Inmates.Count)
+                return false;
+
+            lab.Selected = index;
+            report = lab.Inmates[index].Dna;
+            return true;
+        }
+
+        if (args.Length != (args[0] == "balance" ? 2 : 1))
+            return false;
+
+        var inmate = lab.Inmates[lab.Selected];
 
         var target = args[0] switch
         {
-            "worker" => lab.Worker,
+            "worker" => inmate.Body,
             "guard" => lab.Guard,
             "janitor" => lab.Janitor,
             "back" => lab.Original,
@@ -95,26 +114,28 @@ public sealed partial class CorrectionalLaborSystem
         };
         if (target.IsValid())
         {
-            if (TerminatingOrDeleted(target) || target != body && HasComp<ActorComponent>(target))
+            var minds = EntityManager.System<MindSystem>();
+            if (TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target) ||
+                target != body && (HasComp<ActorComponent>(target) || minds.TryGetMind(target, out _, out _)))
                 return false;
 
-            EntityManager.System<MindSystem>().ControlMob(owner, target);
+            minds.ControlMob(owner, target);
             return true;
         }
 
-        var station = lab.Key.OriginStation;
-        if (!_records.TryGetRecord<GeneralStationRecord>(lab.Key, out var record) || record.DNA != lab.Dna ||
+        var station = inmate.Key.OriginStation;
+        if (!_records.TryGetRecord<GeneralStationRecord>(inmate.Key, out var record) || record.DNA != inmate.Dna ||
             !TryComp<CorrectionalLaborLedgerComponent>(station, out var ledger))
             return false;
 
         switch (args[0])
         {
             case "status" when args.Length == 1:
-                if (!ledger.Accounts.TryGetValue(lab.Dna, out var account))
+                if (!ledger.Accounts.TryGetValue(inmate.Dna, out var account))
                     return false;
 
-                var summary = Loc.GetString("rs-labor-summary", ("balance", account.Balance), ("trust", account.Trust));
-                if (!ledger.Orders.TryGetValue(lab.Key.Id, out var active))
+                var summary = inmate.Dna + "\n" + Loc.GetString("rs-labor-summary", ("balance", account.Balance), ("trust", account.Trust));
+                if (!ledger.Orders.TryGetValue(inmate.Key.Id, out var active))
                 {
                     report = summary + "\n" + Loc.GetString("rs-labor-lab-inactive");
                     return true;
@@ -126,15 +147,15 @@ public sealed partial class CorrectionalLaborSystem
                 report = summary + "\n" + Progress(active);
                 return true;
             case "release":
-                return _security.TryChangeStatus(lab.Key, SecurityStatus.Discharged, null);
+                return _security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null);
             case "detain":
-                return _security.TryChangeStatus(lab.Key, SecurityStatus.Detained, null);
+                return _security.TryChangeStatus(inmate.Key, SecurityStatus.Detained, null);
             case "reset":
-                _security.TryChangeStatus(lab.Key, SecurityStatus.Discharged, null);
-                ledger.Accounts.Remove(lab.Dna);
-                return _security.TryChangeStatus(lab.Key, SecurityStatus.Detained, null);
+                _security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null);
+                ledger.Accounts.Remove(inmate.Dna);
+                return _security.TryChangeStatus(inmate.Key, SecurityStatus.Detained, null);
             case "balance" when args.Length == 2 && int.TryParse(args[1], out var value) &&
-                                     value is >= 0 and <= 3 && ledger.Orders.TryGetValue(lab.Key.Id, out var order):
+                                     value is >= 0 and <= 3 && ledger.Orders.TryGetValue(inmate.Key.Id, out var order):
                 order.Account.Balance = value;
                 order.Revision++;
                 return true;
@@ -143,7 +164,7 @@ public sealed partial class CorrectionalLaborSystem
         }
     }
 
-    private bool SetupLab(NetUserId owner, EntityUid body)
+    private bool SetupLab(NetUserId owner, EntityUid body, string mode)
     {
         if (_station.GetOwningStation(body) is not { } station || !HasComp<StationRecordsComponent>(station) ||
             Transform(body).GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var mapGrid))
@@ -188,27 +209,34 @@ public sealed partial class CorrectionalLaborSystem
         SpawnAtPosition("RS14PrisonRamen", At(-1, 0));
         SpawnAtPosition("FoodPacketChipsTrash", At(1, 1));
         SpawnAtPosition("FoodPacketChocolateTrash", At(1, 1));
-        var worker = SpawnAtPosition("MobHuman", At(0, 1));
-        var janitor = SpawnAtPosition("MobHuman", At(-1, -1));
-        var guard = SpawnAtPosition("MobHuman", At(1, -1));
-        EnsureComp<AccessComponent>(janitor);
-        EnsureComp<AccessComponent>(guard);
-        _tags.TrySetTags(janitor, ["Janitor"]);
-        _tags.TrySetTags(guard, ["Brig"]);
-
-        var lab = EnsureComp<PrisonTestComponent>(worker);
+        var lab = EnsureComp<PrisonTestComponent>(SpawnAtPosition(null, center));
         lab.OwnerId = owner;
         lab.Original = body;
-        lab.Worker = worker;
-        lab.Janitor = janitor;
-        lab.Guard = guard;
-        lab.Dna = "PrisonTest-" + GetNetEntity(worker);
-        var dna = EnsureComp<DnaComponent>(worker);
-        dna.DNA = lab.Dna;
-        Dirty(worker, dna);
-        lab.Key = _records.AddRecordEntry<GeneralStationRecord>(station,
-            new GeneralStationRecord { Name = lab.Dna, DNA = lab.Dna, JobPrototype = "Passenger" });
-        _records.AddRecordEntry(lab.Key, new CriminalRecord());
-        return _security.TryChangeStatus(lab.Key, SecurityStatus.Detained, null);
+        if (mode is "full" or "legacy")
+        {
+            lab.Janitor = SpawnAtPosition("MobHuman", At(-1, -1));
+            lab.Guard = SpawnAtPosition("MobHuman", At(1, -1));
+            EnsureComp<AccessComponent>(lab.Janitor);
+            EnsureComp<AccessComponent>(lab.Guard);
+            _tags.TrySetTags(lab.Janitor, ["Janitor"]);
+            _tags.TrySetTags(lab.Guard, ["Brig"]);
+        }
+
+        for (var i = 0; i < (mode is "single" or "legacy" ? 1 : 2); i++)
+        {
+            var worker = SpawnAtPosition("MobHuman", At(i, 1));
+            var id = "PrisonTest-" + GetNetEntity(worker);
+            var dna = EnsureComp<DnaComponent>(worker);
+            dna.DNA = id;
+            Dirty(worker, dna);
+            var key = _records.AddRecordEntry<GeneralStationRecord>(station,
+                new GeneralStationRecord { Name = id, DNA = id, JobPrototype = "Passenger" });
+            _records.AddRecordEntry(key, new CriminalRecord());
+            lab.Inmates.Add(new PrisonTestInmate(worker, key, id));
+            if (!_security.TryChangeStatus(key, SecurityStatus.Detained, null))
+                return false;
+        }
+
+        return true;
     }
 }

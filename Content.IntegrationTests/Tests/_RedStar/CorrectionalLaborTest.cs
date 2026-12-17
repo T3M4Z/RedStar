@@ -28,8 +28,11 @@ namespace Content.IntegrationTests.Tests._RedStar;
 [TestFixture]
 public sealed class CorrectionalLaborTest : InteractionTest
 {
-    [Test]
-    public async Task PrisonTestSetupAndReset()
+    [TestCase("legacy")]
+    [TestCase("single")]
+    [TestCase("common")]
+    [TestCase("full")]
+    public async Task PrisonTestSetupAndReset(string mode)
     {
         await Server.WaitPost(() =>
         {
@@ -51,10 +54,21 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var loc = Server.ResolveDependency<ILocalizationManager>();
             Assert.That(labor.RunLab(default, admin, ["status"], out var missing), Is.False);
             Assert.That(missing, Is.Null);
-            Assert.That(labor.RunLab(default, admin, ["setup"]), Is.True);
+            string[] setup = mode == "legacy" ? ["setup"] : ["setup", mode];
+            Assert.That(labor.RunLab(default, admin, setup), Is.True);
             Assert.That(labor.RunLab(default, admin, ["setup"]), Is.False);
             var ledger = SEntMan.GetComponent<CorrectionalLaborLedgerComponent>(station);
-            var first = ledger.Orders.Values.Single();
+            var two = mode is "common" or "full";
+            Assert.That(ledger.Orders.Count, Is.EqualTo(two ? 2 : 1));
+            Assert.That(labor.RunLab(default, admin, ["select", "3"]), Is.False);
+            Assert.That(labor.RunLab(default, admin, ["select", "2"]), Is.EqualTo(two));
+            if (two)
+            {
+                Assert.That(labor.RunLab(default, admin, ["balance", "2"]), Is.True);
+                Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
+            }
+
+            var first = ledger.Orders.Values.Single(o => o.Account.Balance == 0);
             Assert.That(labor.RunLab(default, admin, ["balance", "4"]), Is.False);
             Assert.That(labor.RunLab(default, admin, ["balance", "3"]), Is.True);
             var revision = first.Revision;
@@ -66,13 +80,20 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(first.Account.Balance, Is.EqualTo(3));
             Assert.That(labor.RunLab(default, admin, ["release"]), Is.True);
             Assert.That(labor.RunLab(default, admin, ["status"], out var inactive), Is.True);
-            Assert.That(inactive, Is.EqualTo(summary + "\n" + loc.GetString("rs-labor-lab-inactive")));
-            Assert.That(ledger.Orders, Is.Empty);
+            Assert.That(inactive, Does.EndWith(summary + "\n" + loc.GetString("rs-labor-lab-inactive")));
+            Assert.That(ledger.Orders.Count, Is.EqualTo(two ? 1 : 0));
             Assert.That(labor.RunLab(default, admin, ["detain"]), Is.True);
-            Assert.That(ledger.Orders.Values.Single().Account, Is.SameAs(first.Account));
+            Assert.That(ledger.Orders.Values.Single(o => o.Dna == first.Dna).Account, Is.SameAs(first.Account));
             Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
-            Assert.That(ledger.Orders.Values.Single().Account.Balance, Is.Zero);
+            Assert.That(ledger.Orders.Values.Single(o => o.Dna == first.Dna).Account.Balance, Is.Zero);
             Assert.That(labor.RunLab(default, admin, ["status"], out var reset), Is.True);
+            if (two)
+            {
+                Assert.That(labor.RunLab(default, admin, ["select", "2"]), Is.True);
+                Assert.That(labor.RunLab(default, admin, ["status"], out var other), Is.True);
+                Assert.That(other, Does.Contain(loc.GetString("rs-labor-summary", ("balance", 2), ("trust", 0))));
+            }
+
             Assert.That(reset, Does.Contain(loc.GetString("rs-labor-summary", ("balance", 0), ("trust", 0))));
         });
     }
