@@ -16,3 +16,8 @@
   - !Remove SheetifierMachineCircuitboard
   - !Remove PowerCageRechargerCircuitboard
   - ResearchPointDiskTerminalCircuitboard
+
+- type: !PartialOnly latheRecipePack
+  id: ScienceEquipment
+  recipes:
+  - SymbiosisInducer

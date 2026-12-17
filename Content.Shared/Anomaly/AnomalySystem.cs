@@ -1,3 +1,4 @@
+using Content.Shared._RedStar.Anomaly; // RS14
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Anomaly.Components;
@@ -54,6 +55,11 @@ public abstract partial class AnomalySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnLand(Entity<AnomalyComponent> ent, ref LandEvent args)
     {
+        // RS14-start
+        if (HasComp<InnerBodyAnomalyComponent>(ent))
+            return;
+        // RS14-end
+
         // revert back to static, but only if the object was dynamic (such as thrown anomalies, but not anomaly infected players)
         if (!TryComp<PhysicsComponent>(ent, out var body) || body.BodyType != BodyType.Dynamic)
             return;
@@ -63,7 +69,7 @@ public abstract partial class AnomalySystem : EntitySystem
 
     public void DoAnomalyPulse(EntityUid uid, AnomalyComponent? component = null)
     {
-        if (!Resolve(uid, ref component))
+        if (!Resolve(uid, ref component) || component.Ending) // RS14
             return;
 
         if (!Timing.IsFirstTimePredicted)
@@ -74,6 +80,8 @@ public abstract partial class AnomalySystem : EntitySystem
 
         if (_net.IsServer)
             Log.Info($"Performing anomaly pulse. Entity: {ToPrettyString(uid)}");
+
+        var resonance = SymbiosisComponent.InResonance(component.Severity, component.Stability); // RS14
 
         // if we are above the growth threshold, then grow before the pulse
         if (component.Stability > component.GrowthThreshold)
@@ -102,6 +110,20 @@ public abstract partial class AnomalySystem : EntitySystem
         }
         var ev = new AnomalyPulseEvent(uid, component.Stability, component.Severity, powerMod);
         RaiseLocalEvent(uid, ref ev, true);
+
+        // RS14-start
+        // Pay after all effects have run. The final pulse must not cancel an imminent collapse.
+        if (_net.IsServer && !component.Ending && TryComp<SymbiosisComponent>(uid, out var link) &&
+            !HasComp<AnomalySupercriticalComponent>(uid))
+        {
+            link.PulseCount++;
+            link.LastCost = link.PulseCost(resonance);
+            var remaining = (int) MathF.Ceiling(Math.Max(0f, component.Health - link.LastCost) * 100);
+            Popup.PopupEntity(Loc.GetString(resonance ? "symbiosis-efficient" : "symbiosis-strain") + " " +
+                Loc.GetString("symbiosis-host-reserve", ("reserve", remaining)), uid, uid);
+            ChangeAnomalyHealth(uid, -link.LastCost, component);
+        }
+        // RS14-end
     }
 
     public void RefreshPulseTimer(EntityUid uid, AnomalyComponent? component = null)
@@ -137,6 +159,9 @@ public abstract partial class AnomalySystem : EntitySystem
         Appearance.SetData(ent, AnomalyVisuals.Supercritical, true);
         SetScannerSupercritical((ent, ent.Comp), true);
         Dirty(ent, super);
+        // RS14 - The host must know about collapse without relying on the scientist's scanner.
+        if (_net.IsServer && HasComp<SymbiosisComponent>(ent))
+            Popup.PopupEntity(Loc.GetString("symbiosis-host-collapse"), ent.Owner, ent.Owner);
     }
 
     /// <summary>
@@ -148,7 +173,7 @@ public abstract partial class AnomalySystem : EntitySystem
     /// <param name="component"></param>
     public void DoAnomalySupercriticalEvent(EntityUid uid, AnomalyComponent? component = null)
     {
-        if (!Resolve(uid, ref component))
+        if (!Resolve(uid, ref component) || component.Ending) // RS14
             return;
 
         if (!Timing.IsFirstTimePredicted)
@@ -167,9 +192,11 @@ public abstract partial class AnomalySystem : EntitySystem
             powerMod = beh.PulsePowerModifier;
         }
 
+        component.Ending = _net.IsServer; // RS14 - gibbing can synchronously remove the brain
         var ev = new AnomalySupercriticalEvent(uid, powerMod);
         RaiseLocalEvent(uid, ref ev, true);
 
+        component.Ending = false; // RS14
         EndAnomaly(uid, component, true, logged: true);
     }
 
@@ -196,6 +223,19 @@ public abstract partial class AnomalySystem : EntitySystem
         if (!Resolve(uid, ref component))
             return;
 
+        // RS14-start
+        if (component.Ending)
+            return;
+
+        component.Ending = _net.IsServer;
+        if (TryComp<SymbiosisComponent>(uid, out var link) && !Terminating(uid))
+        {
+            spawnCore &= link.Implanted;
+            Appearance.SetData(uid, AnomalyVisuals.Supercritical, false);
+            Appearance.SetData(uid, AnomalyVisuals.IsPulsing, false);
+            RemCompDeferred<AnomalyPulsingComponent>(uid);
+        }
+        // RS14-end
         var ev = new AnomalyShutdownEvent(uid, supercritical);
         RaiseLocalEvent(uid, ref ev, true);
 
@@ -204,7 +244,7 @@ public abstract partial class AnomalySystem : EntitySystem
 
         if (spawnCore)
         {
-            var core = Spawn(supercritical ? component.CorePrototype : component.CoreInertPrototype, Transform(uid).Coordinates);
+            var core = Spawn(supercritical && link == null ? component.CorePrototype : component.CoreInertPrototype, Transform(uid).Coordinates); // RS14
             _transform.PlaceNextTo(core, uid);
         }
 
@@ -268,9 +308,13 @@ public abstract partial class AnomalySystem : EntitySystem
         if (!Resolve(uid, ref component))
             return;
 
+        // RS14-start
+        if (component.Ending)
+            return;
+        // RS14-end
         var newVal = component.Health + change;
 
-        if (newVal < 0)
+        if (newVal < 0 || newVal == 0 && HasComp<SymbiosisComponent>(uid)) // RS14
         {
             EndAnomaly(uid, component, logged: true);
             return;
@@ -316,7 +360,7 @@ public abstract partial class AnomalySystem : EntitySystem
     /// </summary>
     /// <param name="component"></param>
     /// <returns>The increase in severity for this anomaly</returns>
-    private float GetSeverityIncreaseFromGrowth(AnomalyComponent component)
+    protected float GetSeverityIncreaseFromGrowth(AnomalyComponent component) // RS14
     {
         var score = 1 + Math.Max(component.Stability - component.GrowthThreshold, 0) * 10;
         return score * component.SeverityGrowthCoefficient;

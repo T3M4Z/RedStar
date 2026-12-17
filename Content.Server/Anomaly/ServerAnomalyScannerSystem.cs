@@ -1,3 +1,4 @@
+using Content.Shared._RedStar.Anomaly; // RS14
 using Content.Server.Anomaly.Components;
 using Content.Server.Anomaly.Effects;
 using Content.Shared.Anomaly;
@@ -27,6 +28,10 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
         if (!Resolve(scanner, ref scannerComp) || !Resolve(anomaly, ref anomalyComp))
             return;
 
+        // RS14-start
+        if (anomalyComp.Ending)
+            return;
+        // RS14-end
         scannerComp.ScannedAnomaly = anomaly;
         UpdateScannerUi(scanner, scannerComp);
 
@@ -57,6 +62,14 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
             nextPulse = anomalyComponent.NextPulseTime;
 
         var state = new AnomalyScannerUserInterfaceState(_serverAnomaly.GetScannerMessage(component), nextPulse);
+        // RS14-start
+        if (component.ScannedAnomaly is { } target && anomalyComponent != null)
+        {
+            state.Gauges = _serverAnomaly.GetSymbiosisGauges(target, component);
+            if (HasComp<SymbiosisComponent>(target) && HasComp<AnomalySupercriticalComponent>(target))
+                state.NextPulseTime = null;
+        }
+        // RS14-end
         UI.SetUiState(uid, AnomalyScannerUiKey.Key, state);
     }
 
@@ -77,7 +90,7 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
     protected override void OnDoAfter(Entity<AnomalyScannerComponent> ent, ref ScannerDoAfterEvent args)
     {
         var target = args.Args.Target;
-        if (args.Cancelled || args.Handled || target == null)
+        if (args.Cancelled || args.Handled || target == null || !HasComp<AnomalyComponent>(target)) // RS14
             return;
 
         base.OnDoAfter(ent, ref args);
@@ -88,6 +101,20 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
     [SubscribeLocalEvent]
     private void OnScannerAnomalyHealthChanged(ref AnomalyHealthChangedEvent args)
     {
+        // RS14-start
+        // Natural decay fires every tick. Refresh only when the displayed reserve changes.
+        if (TryComp<SymbiosisComponent>(args.Anomaly, out var link))
+        {
+            var percent = (int) MathF.Ceiling(args.Health * 100);
+            // Include the resonant cutoff even when the rounded percentage stays the same.
+            var halfUnits = (int) MathF.Ceiling(args.Health / link.PulseCost(true));
+            if (link.LastPercent == percent && link.LastHalfUnits == halfUnits)
+                return;
+
+            link.LastPercent = percent;
+            link.LastHalfUnits = halfUnits;
+        }
+        // RS14-end
         var query = EntityQueryEnumerator<AnomalyScannerComponent>();
         while (query.MoveNext(out var uid, out var component))
         {

@@ -1,3 +1,4 @@
+using Content.Shared._RedStar.Anomaly; // RS14
 using Content.Server.Anomaly.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Audio;
@@ -83,7 +84,7 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
         if (!TryComp<AnomalousParticleComponent>(args.OtherEntity, out var particle))
             return;
 
-        if (args.OtherFixtureId != particle.FixtureId)
+        if (anomaly.Comp.Ending || args.OtherFixtureId != particle.FixtureId) // RS14
             return;
 
         var behaviorMod = 1f;
@@ -106,6 +107,10 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
         if (particle.ParticleType == anomaly.Comp.WeakeningParticleType || particle.WeakeningOverride)
         {
             ChangeAnomalyHealth(anomaly, VaryValue(particle.HealthPerWeakeningeHit), anomaly.Comp);
+            // RS14-start
+            if (anomaly.Comp.Ending)
+                return;
+            // RS14-end
             ChangeAnomalyStability(anomaly, VaryValue(particle.StabilityPerWeakeningeHit), anomaly.Comp);
         }
         if (particle.ParticleType == anomaly.Comp.TransformationParticleType || particle.TransmutationOverride)
@@ -183,6 +188,11 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
 
     private void SetBehavior(Entity<AnomalyComponent> anomaly, ProtoId<AnomalyBehaviorPrototype> behaviorProto)
     {
+        // RS14-start
+        // Also applies to transmutation. Never replace a patient's stealth or reflection.
+        if (HasComp<SymbiosisComponent>(anomaly) && ProtoMan.Index(behaviorProto).Components.Count != 0)
+            behaviorProto = "Balanced";
+        // RS14-end
         if (anomaly.Comp.CurrentBehavior == behaviorProto)
             return;
 
@@ -209,6 +219,18 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
     #endregion
 
     #region Information
+    // RS14-start
+    public SymbiosisGauges? GetSymbiosisGauges(EntityUid target, AnomalyScannerComponent scanner)
+    {
+        if (!HasComp<SymbiosisComponent>(target) || !TryComp<AnomalyComponent>(target, out var anomaly) ||
+            anomaly.Ending || !scanner.IgnoreSecret && TryComp<SecretDataAnomalyComponent>(target, out var secret) &&
+            (secret.Secret.Contains(AnomalySecretData.Stability) || secret.Secret.Contains(AnomalySecretData.Severity)))
+            return null;
+
+        return new SymbiosisGauges(anomaly.Health, anomaly.Severity, anomaly.Stability);
+    }
+    // RS14-end
+
     /// <summary>
     /// Get a formatted message with a summary of all anomaly information for putting on a UI.
     /// </summary>
@@ -222,6 +244,57 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
         }
 
         TryComp<SecretDataAnomalyComponent>(anomaly, out var secret);
+
+        // RS14-start
+        if (TryComp<SymbiosisComponent>(anomaly, out var link) && GetSymbiosisGauges(anomaly, component) != null)
+        {
+            var profile = link.Profile switch
+            {
+                "AnomalyTrapElectricity" => "symbiosis-profile-electricity",
+                "AnomalyTrapPyroclastic" => "symbiosis-profile-pyroclastic",
+                "AnomalyTrapIce" => "symbiosis-profile-ice",
+                "AnomalyTrapGravity" => "symbiosis-profile-gravity",
+                "AnomalyTrapBluespace" => "symbiosis-profile-bluespace",
+                _ => "symbiosis-profile-unknown",
+            };
+            msg.AddMarkupOrThrow("[color=#a4885c]" + Loc.GetString("symbiosis-readout") + "[/color]");
+            msg.PushNewline();
+            msg.AddText(Loc.GetString(profile) + " / " + Loc.GetString(link.Implanted ? "symbiosis-implant" : "symbiosis-induced"));
+            msg.PushNewline();
+            msg.AddText(Loc.GetString("symbiosis-reserve",
+                ("health", (int) MathF.Ceiling(anomalyComp.Health * 100)),
+                ("pulses", (int) MathF.Ceiling(anomalyComp.Health / link.BaseCost))));
+            msg.PushNewline();
+            msg.AddText(Loc.GetString("symbiosis-instability",
+                ("instability", (anomalyComp.Stability * 100).ToString("0.#"))));
+            msg.PushNewline();
+            if (link.PulseCount > 0)
+            {
+                msg.AddText(Loc.GetString("symbiosis-previous", ("number", link.PulseCount),
+                    ("cost", (link.LastCost * 100).ToString("0.##"))));
+                msg.PushNewline();
+            }
+
+            var aligned = SymbiosisComponent.InResonance(anomalyComp.Severity, anomalyComp.Stability);
+            var cost = link.PulseCost(aligned);
+            if (HasComp<AnomalySupercriticalComponent>(anomaly))
+                msg.AddMarkupOrThrow("[color=crimson]" + Loc.GetString("symbiosis-collapsing") + "[/color]");
+            else if (anomalyComp.Stability > anomalyComp.GrowthThreshold &&
+                     anomalyComp.Severity + GetSeverityIncreaseFromGrowth(anomalyComp) >= 1f)
+                msg.AddMarkupOrThrow("[color=crimson]" + Loc.GetString("symbiosis-collapse-risk") + "[/color]");
+            else
+            {
+                msg.AddText(Loc.GetString(aligned ? "symbiosis-aligned" : "symbiosis-tune", ("cost", (cost * 100).ToString("0.##"))));
+                if (anomalyComp.Health <= cost)
+                {
+                    msg.PushNewline();
+                    msg.AddMarkupOrThrow("[color=goldenrod]" + Loc.GetString("symbiosis-final") + "[/color]");
+                }
+            }
+            msg.PushNewline();
+            msg.PushNewline();
+        }
+        // RS14-end
 
         //Severity
         if (secret != null && secret.Secret.Contains(AnomalySecretData.Severity) && !component.IgnoreSecret)

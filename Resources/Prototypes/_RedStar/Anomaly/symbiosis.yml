@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+- type: entity
+  parent: BaseItem
+  id: SymbiosisInducer
+  name: anomaly inducer
+  description: Single-use experimental device. Activate in hand to become an anomaly host. May be fatal.
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Medical/jetinjector.rsi
+    layers:
+    - state: jetinjector_base
+    - state: jetinjector_filled1
+      color: "#b166ff"
+  - type: Item
+    size: Small
+  - type: SymbiosisInducer
+  - type: GuideHelp
+    guides:
+    - AnomalySymbiosis
+
+- type: entity
+  parent: BaseAction
+  id: ActionDampenSymbiosis
+  name: Dampen anomaly
+  description: Spend 25% of the original reserve to lower severity and instability. Cannot stop a collapse.
+  components:
+  - type: Action
+    useDelay: 25
+  - type: Sprite
+    sprite: Structures/Specific/anomaly.rsi
+    state: anom3-pulse
+  - type: InstantAction
+    event: !type:DampenSymbiosisEvent
+
+- type: latheRecipe
+  parent: BaseToolRecipe
+  id: SymbiosisInducer
+  result: SymbiosisInducer
+  materials:
+    Glass: 500
+    Plastic: 500
+    Plasma: 500
+    Gold: 200
+
+- type: technology
+  id: AnomalySymbiosis
+  name: research-technology-anomaly-symbiosis
+  icon:
+    sprite: Objects/Specific/Medical/jetinjector.rsi
+    state: jetinjector_base
+  discipline: Experimental
+  tier: 2
+  cost: 10000
+  recipeUnlocks:
+  - SymbiosisInducer
+  technologyPrerequisites:
+  - BasicAnomalousResearch
+
+- type: surgeryProcedure
+  id: ImplantAnomalyCore
+  name: surgery-procedure-implant-anomaly-core
+  from: [SkullOpen]
+  conditions:
+  - !type:PartTypeCondition
+    parts: [Head]
+  - !type:OrganPresentCondition
+    organ: Brain
+  - !type:BodyComponentCondition
+    whitelist:
+      components:
+      - HumanoidProfile
+    blacklist:
+      components:
+      - Anomaly
+  steps:
+  - name: surgery-step-implant-anomaly-core
+    anyItem: true
+    requireHeldItem: true
+    duration: 6
+    icon:
+      sprite: Structures/Specific/Anomalies/Cores/gravity_core.rsi
+      state: core
+    effects:
+    - !type:ImplantAnomalyCoreEffect
+
+- type: guideEntry
+  id: AnomalySymbiosis
+  name: guide-entry-anomaly-symbiosis
+  text: "/ServerInfo/_RedStar/Guidebook/Science/AnomalySymbiosis.xml"

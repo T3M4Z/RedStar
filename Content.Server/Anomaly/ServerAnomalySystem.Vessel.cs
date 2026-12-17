@@ -1,3 +1,4 @@
+using Content.Shared._RedStar.Anomaly; // RS14
 using Content.Server.Anomaly.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Anomaly;
@@ -56,6 +57,14 @@ public sealed partial class ServerAnomalySystem
 
         if (!TryComp<AnomalyComponent>(anomaly, out var anomalyComponent) || anomalyComponent.ConnectedVessel != null)
             return;
+
+        // RS14-start
+        if (anomalyComponent.Ending || TryComp<SymbiosisComponent>(anomaly, out var link) && !link.Implanted)
+        {
+            Popup.PopupEntity(Loc.GetString("symbiosis-vessel-refused"), ent, args.User);
+            return;
+        }
+        // RS14-end
 
         ent.Comp.Anomaly = scanner.ScannedAnomaly;
         anomalyComponent.ConnectedVessel = ent;

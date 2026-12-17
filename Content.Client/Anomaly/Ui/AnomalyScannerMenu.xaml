@@ -5,8 +5,25 @@
     MinSize="350 400"
     SetSize="350 400">
     <BoxContainer Orientation="Vertical" VerticalExpand="True" Margin="10 0 10 10">
-        <RichTextLabel Name="TextDisplay"></RichTextLabel>
+        <!-- RS14-start -->
+        <RichTextLabel Name="PulseTimer" Visible="False" />
+        <BoxContainer Name="Gauges" Orientation="Vertical" Visible="False" Margin="0 4 0 8">
+            <BoxContainer>
+                <Label Text="{Loc 'symbiosis-meter-reserve'}" MinWidth="145" />
+                <ProgressBar Name="Reserve" MaxValue="1" MinValue="0" HorizontalExpand="True" MinHeight="10" VerticalAlignment="Center" />
+            </BoxContainer>
+            <BoxContainer>
+                <Label Text="{Loc 'symbiosis-meter-severity'}" MinWidth="145" />
+                <ProgressBar Name="Severity" MaxValue="1" MinValue="0" HorizontalExpand="True" MinHeight="10" VerticalAlignment="Center" />
+            </BoxContainer>
+            <BoxContainer>
+                <Label Text="{Loc 'symbiosis-meter-instability'}" MinWidth="145" />
+                <ProgressBar Name="Instability" MaxValue="1" MinValue="0" HorizontalExpand="True" MinHeight="10" VerticalAlignment="Center" />
+            </BoxContainer>
+        </BoxContainer>
+        <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+            <RichTextLabel Name="TextDisplay" />
+        </ScrollContainer>
+        <!-- RS14-end -->
     </BoxContainer>
 </controls:FancyWindow>
-
-
