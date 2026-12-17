@@ -14,6 +14,7 @@ public sealed partial class AnomalyScannerMenu : FancyWindow
 
     public FormattedMessage LastMessage = new();
     public TimeSpan? NextPulseTime;
+    private int? _lastTimerSeconds; // RS14
 
     public AnomalyScannerMenu()
     {
@@ -23,18 +24,30 @@ public sealed partial class AnomalyScannerMenu : FancyWindow
 
     public void UpdateMenu()
     {
-        var msg = new FormattedMessage(LastMessage);
+        TextDisplay.SetMarkup(LastMessage.ToMarkup());
+        UpdateTimer();
+    }
 
-        if (NextPulseTime != null)
+    // RS14 - Keep the countdown visible independently of the scrollable readout.
+    private void UpdateTimer()
+    {
+        if (NextPulseTime is not { } next)
         {
-            msg.PushNewline();
-            msg.PushNewline();
-            var time = NextPulseTime.Value - _timing.CurTime;
-            var timestring = $"{time.Minutes:00}:{time.Seconds:00}";
-            msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-pulse-timer", ("time", timestring)));
+            PulseTimer.Visible = false;
+            _lastTimerSeconds = null;
+            return;
         }
 
-        TextDisplay.SetMarkup(msg.ToMarkup());
+        PulseTimer.Visible = true;
+        var seconds = Math.Max(0, (int) Math.Ceiling((next - _timing.CurTime).TotalSeconds));
+        if (_lastTimerSeconds == seconds)
+            return;
+
+        _lastTimerSeconds = seconds;
+        var timestring = $"{seconds / 60:00}:{seconds % 60:00}";
+        var msg = new FormattedMessage();
+        msg.AddMarkupOrThrow(Loc.GetString("anomaly-scanner-pulse-timer", ("time", timestring)));
+        PulseTimer.SetMarkup(msg.ToMarkup());
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -42,6 +55,6 @@ public sealed partial class AnomalyScannerMenu : FancyWindow
         base.FrameUpdate(args);
 
         if (NextPulseTime != null)
-            UpdateMenu();
+            UpdateTimer();
     }
 }

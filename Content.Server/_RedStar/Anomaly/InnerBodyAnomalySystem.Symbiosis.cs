@@ -117,6 +117,7 @@ public sealed partial class InnerBodyAnomalySystem
 
         var link = AddComp<SymbiosisComponent>(patient);
         link.Implanted = implanted;
+        link.Profile = trap.ID.ToString();
         link.Head = head;
         link.Brain = brain;
         QueueDel(source);
@@ -145,7 +146,9 @@ public sealed partial class InnerBodyAnomalySystem
         args.Handled = true;
         _anomaly.ChangeAnomalySeverity(ent, -0.1f, anomaly);
         _anomaly.ChangeAnomalyStability(ent, -0.2f, anomaly);
-        _popup.PopupEntity(Loc.GetString("symbiosis-dampened"), ent, ent);
+        var remaining = (int) MathF.Ceiling(Math.Max(0f, anomaly.Health - 0.25f) * 100);
+        _popup.PopupEntity(Loc.GetString("symbiosis-dampened") + " " +
+            Loc.GetString("symbiosis-host-reserve", ("reserve", remaining)), ent, ent);
         _anomaly.ChangeAnomalyHealth(ent, -0.25f, anomaly);
     }
 

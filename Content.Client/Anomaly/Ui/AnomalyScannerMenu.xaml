@@ -6,6 +6,7 @@
     SetSize="350 400">
     <BoxContainer Orientation="Vertical" VerticalExpand="True" Margin="10 0 10 10">
         <!-- RS14-start -->
+        <RichTextLabel Name="PulseTimer" Visible="False" />
         <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
             <RichTextLabel Name="TextDisplay" />
         </ScrollContainer>

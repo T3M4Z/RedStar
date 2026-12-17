@@ -116,9 +116,11 @@ public abstract partial class AnomalySystem : EntitySystem
         if (_net.IsServer && !component.Ending && TryComp<SymbiosisComponent>(uid, out var link) &&
             !HasComp<AnomalySupercriticalComponent>(uid))
         {
-            Popup.PopupEntity(Loc.GetString(resonance ? "symbiosis-efficient" : "symbiosis-strain"), uid, uid);
             link.PulseCount++;
             link.LastCost = link.PulseCost(resonance);
+            var remaining = (int) MathF.Ceiling(Math.Max(0f, component.Health - link.LastCost) * 100);
+            Popup.PopupEntity(Loc.GetString(resonance ? "symbiosis-efficient" : "symbiosis-strain") + " " +
+                Loc.GetString("symbiosis-host-reserve", ("reserve", remaining)), uid, uid);
             ChangeAnomalyHealth(uid, -link.LastCost, component);
         }
         // RS14-end
@@ -157,6 +159,9 @@ public abstract partial class AnomalySystem : EntitySystem
         Appearance.SetData(ent, AnomalyVisuals.Supercritical, true);
         SetScannerSupercritical((ent, ent.Comp), true);
         Dirty(ent, super);
+        // RS14 - The host must know about collapse without relying on the scientist's scanner.
+        if (_net.IsServer && HasComp<SymbiosisComponent>(ent))
+            Popup.PopupEntity(Loc.GetString("symbiosis-host-collapse"), ent.Owner, ent.Owner);
     }
 
     /// <summary>
