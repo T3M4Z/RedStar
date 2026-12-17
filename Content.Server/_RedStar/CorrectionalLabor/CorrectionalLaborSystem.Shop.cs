@@ -10,27 +10,27 @@ public sealed partial class CorrectionalLaborSystem
             ("balance", account.Balance), ("trust", account.Trust)), user, user);
     }
 
-    private void AddShop(EntityUid user, CorrectionalLaborOrder order, Action<string, Action> add)
+    private void AddShop(EntityUid device, EntityUid user, CorrectionalLaborOrder order, PrisonSession session)
     {
         var account = order.Account;
         void Offer(string label, EntProtoId product, int cost, bool privilege = false, EntProtoId? extra = null)
         {
-            if (account.Balance < cost || privilege && account.Trust == 0)
-                return;
+            var reason = privilege && account.Trust == 0 ? "rs-labor-locked" :
+                account.Balance < cost ? "rs-labor-poor" : null;
 
-            add(label, () =>
+            void Vend()
             {
-                if (account.Balance < cost || privilege && account.Trust == 0)
-                    return;
-
                 account.Balance -= cost;
                 order.Revision++;
-                SpawnAtPosition(product, Transform(user).Coordinates);
+                SpawnAtPosition(product, Transform(device).Coordinates);
                 if (extra is { } second)
-                    SpawnAtPosition(second, Transform(user).Coordinates);
+                    SpawnAtPosition(second, Transform(device).Coordinates);
 
                 ShowBalance(user, account);
-            });
+            }
+
+            AddChoice(session, order, label, reason == null ? Vend : null, product.ToString(),
+                suffix: reason == null ? "" : " · " + Loc.GetString(reason));
         }
 
         Offer("rs-labor-chips", "FoodSnackChips", 1);
@@ -39,29 +39,5 @@ public sealed partial class CorrectionalLaborSystem
         Offer("rs-labor-ramen", "DrinkRamen", 2);
         Offer("rs-labor-letter", "Paper", 1, true, "Pen");
         Offer("rs-labor-die", "d6Dice", 2, true);
-
-        if (account.Trust == 0)
-            return;
-
-        foreach (var item in _hands.EnumerateHeld(user))
-        {
-            if (MetaData(item).EntityPrototype?.ID != "d6Dice" || !CanSubmit(user, item))
-                continue;
-
-            add("rs-labor-cheat", () =>
-            {
-                if (account.Trust == 0 || !CanSubmit(user, item))
-                    return;
-
-                account.Cheated = true;
-                order.ReviewRequested = false;
-                order.CancelContract();
-                order.Revision++;
-                QueueDel(item);
-                SpawnAtPosition("d6DiceTricked", Transform(user).Coordinates);
-                _popup.PopupEntity(Loc.GetString("rs-labor-caught"), user, user);
-            });
-            break;
-        }
     }
 }

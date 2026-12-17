@@ -1,14 +1,77 @@
 - type: entity
+  abstract: true
   parent: BaseStructure
+  id: RS14PrisonDevice
+  components:
+  - type: Transform
+    anchored: true
+  - type: ActivatableUI
+    key: enum.PrisonUiKey.Main
+  - type: UserInterface
+    interfaces:
+      enum.PrisonUiKey.Main:
+        type: PrisonBoundUserInterface
+
+- type: entity
+  parent: RS14PrisonDevice
   id: RS14CorrectionalLaborStation
   name: brig recycling station
-  description: Right-click to recycle two wrappers. Shares the solo cleanup limit.
   components:
+  - type: CorrectionalLaborStation
+    device: Recycler
+  - type: Sprite
+    sprite: Structures/Machines/recycler.rsi
+    state: "recycler-o0"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonTerminal
+  name: inmate terminal
+  components:
+  - type: CorrectionalLaborStation
+    device: Terminal
+  - type: Sprite
+    sprite: Structures/Machines/computers.rsi
+    layers:
+    - state: computer
+    - state: crew
+    - state: id_key
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonDesk
+  name: brig filing desk
+  components:
+  - type: CorrectionalLaborStation
+    device: Desk
+  - type: Sprite
+    sprite: Structures/Machines/fax_machine.rsi
+    state: "icon"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonShop
+  name: brig commissary
+  components:
+  - type: CorrectionalLaborStation
+    device: Shop
   - type: Sprite
     sprite: Structures/Machines/VendingMachines/snack.rsi
     state: "off"
-    color: "#ffa660"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonStaff
+  name: brig supervisor console
+  components:
   - type: CorrectionalLaborStation
+    device: Staff
+  - type: Sprite
+    sprite: Structures/Machines/computers.rsi
+    layers:
+    - state: computer
+    - state: security
+    - state: security_key
 
 - type: entity
   abstract: true

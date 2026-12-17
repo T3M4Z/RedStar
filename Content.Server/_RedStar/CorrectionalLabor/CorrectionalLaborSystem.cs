@@ -7,6 +7,8 @@ using Content.Shared.Security;
 using Content.Shared.StationRecords;
 using Content.Shared.StationRecords.Events;
 using Content.Shared.StationRecords.Systems;
+using Content.Shared.Dice;
+using Content.Shared._RedStar.CorrectionalLabor;
 using Content.Shared.Verbs;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -26,39 +28,14 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<CorrectionalLaborStationComponent, GetVerbsEvent<InteractionVerb>>(AddVerbs);
-        SubscribeLocalEvent<DnaComponent, GetVerbsEvent<InteractionVerb>>(AddPersonalVerbs);
+        Subs.BuiEvents<CorrectionalLaborStationComponent>(PrisonUiKey.Main, subs =>
+        {
+            subs.Event<PrisonRequest>(OnRequest);
+            subs.Event<BoundUIClosedEvent>(OnClosed);
+        });
+        SubscribeLocalEvent<DiceComponent, GetVerbsEvent<InteractionVerb>>(AddDieVerb);
         SubscribeLocalEvent<RecordModifiedEvent>(OnRecordModified);
         SubscribeLocalEvent<RecordRemovedEvent>(OnRecordRemoved);
-    }
-
-    private void AddVerbs(EntityUid uid, CorrectionalLaborStationComponent component, GetVerbsEvent<InteractionVerb> args)
-    {
-        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract || !Transform(uid).Anchored)
-            return;
-
-        var user = args.User;
-        args.Verbs.Add(new InteractionVerb
-        {
-            Text = Loc.GetString("rs-labor-recycle"),
-            Act = () =>
-            {
-                if (!TerminatingOrDeleted(uid) && Transform(uid).Anchored &&
-                    _interaction.InRangeUnobstructed(user, uid) &&
-                    TryGetDetaineeRecord(uid, user, out var key) &&
-                    TryComp<CorrectionalLaborLedgerComponent>(key.OriginStation, out var ledger) &&
-                    ledger.Orders.TryGetValue(key.Id, out var order) &&
-                    MatchesWorker(user, order))
-                {
-                    if (order.Sponsor.IsValid())
-                        _popup.PopupEntity(Loc.GetString("rs-labor-active"), user, user);
-                    else
-                        Recycle(user, order, false);
-                }
-                else
-                    _popup.PopupEntity(Loc.GetString("rs-labor-denied"), user, user);
-            },
-        });
     }
 
     private void Recycle(EntityUid user, CorrectionalLaborOrder order, bool supervised)

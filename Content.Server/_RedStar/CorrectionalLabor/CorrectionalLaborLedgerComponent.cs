@@ -17,6 +17,7 @@ public sealed class PrisonAccount
     public bool Filed;
     public bool Recycled;
     public bool Cheated;
+    public EntityUid LoadedDie;
 
     public int Trust => Cheated ? 0 : (Filed ? 1 : 0) + (Recycled ? 1 : 0);
 }

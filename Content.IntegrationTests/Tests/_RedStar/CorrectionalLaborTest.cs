@@ -1,5 +1,7 @@
 #nullable enable
 using System.Linq;
+using Content.Shared._RedStar.CorrectionalLabor;
+using Robust.Server.GameObjects;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._RedStar.CorrectionalLabor;
 using Content.Server.CriminalRecords.Systems;
@@ -52,11 +54,42 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(labor.TryGetDetaineeRecord(worker, worker, out var actual), Is.True);
             Assert.That(actual, Is.EqualTo(key));
 
+            var ui = SEntMan.System<UserInterfaceSystem>();
+            EntityUid Place(string prototype) => SEntMan.SpawnAtPosition(prototype, MapData.GridCoords);
+            var desk = Place("RS14PrisonDesk");
+            var terminal = Place("RS14PrisonTerminal");
+            var shop = Place("RS14PrisonShop");
+            var staff = Place("RS14PrisonStaff");
+            var recycler = Place("RS14CorrectionalLaborStation");
+
+            PrisonPage Open(EntityUid device, EntityUid actor)
+            {
+                ui.OpenUi(device, PrisonUiKey.Main, actor);
+                return labor.HandleRequest(device, actor, new PrisonRequest());
+            }
+
             Action GetAction(string label, EntityUid? actor = null)
             {
-                return verbs.GetLocalVerbs(worker, actor ?? worker, typeof(InteractionVerb))
-                    .Single(v => v.Text == loc.GetString(label)).Act!;
+                var user = actor ?? worker;
+                var device = label switch
+                {
+                    "rs-labor-start" or "rs-labor-reissue" or "rs-labor-file" => desk,
+                    "rs-labor-contract" or "rs-labor-escort" or "rs-labor-confirm" => staff,
+                    "rs-labor-recycle" or "rs-labor-deliver" => recycler,
+                    "rs-labor-request" or "rs-labor-accept" or "rs-labor-cancel" => terminal,
+                    _ => shop,
+                };
+                var page = Open(device, user);
+                var index = page.Rows.FindIndex(row => row.Enabled && row.Text.Contains(loc.GetString(label)));
+                Assert.That(index, Is.GreaterThanOrEqualTo(0), label + " " + page.Details);
+                var request = new PrisonRequest(page.Ticket, index);
+                return () => labor.HandleRequest(device, user, request);
             }
+
+            Assert.That(Open(staff, worker).Rows, Is.Empty);
+            Assert.That(Open(shop, worker).Rows.All(r => !r.Enabled), Is.True);
+            Assert.That(verbs.GetLocalVerbs(worker, worker, typeof(InteractionVerb))
+                .Any(v => v.Text == loc.GetString("rs-labor-start")), Is.False);
 
             var ledger = SEntMan.GetComponent<CorrectionalLaborLedgerComponent>(station);
             GetAction("rs-labor-start")();
@@ -105,9 +138,19 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 Assert.That(account.Balance, Is.Zero);
                 var die = SEntMan.SpawnAttachedTo("d6Dice", MapData.GridCoords);
                 Pick(die);
-                var swap = GetAction("rs-labor-cheat");
+                var swap = verbs.GetLocalVerbs(die, worker, typeof(InteractionVerb))
+                    .Single(v => v.Text == loc.GetString("rs-labor-cheat")).Act!;
                 swap();
                 swap();
+                Assert.That(account.Trust, Is.EqualTo(1));
+                var officer = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<AccessComponent>(officer);
+                Assert.That(SEntMan.System<SharedAccessSystem>().TrySetTags(officer, ["Brig"]), Is.True);
+                Assert.That(Open(staff, officer).Rows.Any(row => row.Text.Contains(loc.GetString("rs-labor-confirm"))), Is.False);
+                Assert.That(HandSys.TryPickupAnyHand(officer, account.LoadedDie, animate: false), Is.True);
+                var confirm = GetAction("rs-labor-confirm", officer);
+                confirm();
+                confirm();
                 Assert.That(account.Trust, Is.Zero);
                 Assert.That(SEntMan.IsQueuedForDeletion(die), Is.True);
                 Assert.That(account.Cheated, Is.True);
@@ -153,7 +196,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 Assert.That(order.ContractCompleted, Is.True);
                 GetAction("rs-labor-request")();
                 Assert.That(order.ReviewRequested, Is.True);
-                GetAction("rs-labor-inspect", guard)();
+                Assert.That(Open(staff, guard).Details, Does.Contain(loc.GetString("rs-labor-review")));
                 Assert.That(labor.TryGetDetaineeRecord(worker, worker, out _), Is.True);
             }
             else

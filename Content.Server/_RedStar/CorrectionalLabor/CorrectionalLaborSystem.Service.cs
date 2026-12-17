@@ -36,13 +36,6 @@ public sealed partial class CorrectionalLaborSystem
             });
         }
 
-        Staff("rs-labor-inspect", true, () =>
-        {
-            var status = account.Cheated ? "rs-labor-violation" :
-                order.ReviewRequested ? "rs-labor-review" : "rs-labor-standing";
-            _popup.PopupEntity(Loc.GetString(status, ("trust", account.Trust)), worker, actor);
-        });
-
         if (account.Recycled || account.Trust == 0)
             return;
 
@@ -104,19 +97,17 @@ public sealed partial class CorrectionalLaborSystem
                 _popup.PopupEntity(Loc.GetString("rs-labor-await"), worker, worker);
             });
         }
-        else if (order.Escort.IsValid())
-        {
-            // The worker chooses when to hand over their items. Neither staff member can confiscate them.
-            add("rs-labor-deliver", () =>
-            {
-                if (!StaffPresent(order.Sponsor, worker, false) || !StaffPresent(order.Escort, worker, true))
-                {
-                    _popup.PopupEntity(Loc.GetString("rs-labor-absent"), worker, worker);
-                    return;
-                }
+    }
 
-                Recycle(worker, order, true);
-            });
+    private void Deliver(EntityUid worker, CorrectionalLaborOrder order)
+    {
+        if (!order.Accepted || !StaffPresent(order.Sponsor, worker, false) ||
+            !StaffPresent(order.Escort, worker, true))
+        {
+            _popup.PopupEntity(Loc.GetString("rs-labor-absent"), worker, worker);
+            return;
         }
+
+        Recycle(worker, order, true);
     }
 }
