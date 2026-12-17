@@ -374,6 +374,31 @@ public sealed class AnomalySymbiosisTest : GameTest
 
     [TestCase(true)]
     [TestCase(false)]
+    public async Task OrdinaryPulseDoesNotSpendSymbiosisReserve(bool trap)
+    {
+        var map = await CreateTestMap();
+        EntityUid target = default;
+        await Server.WaitAssertion(() =>
+        {
+            target = trap ? Patient() : SSpawnAtPosition("AnomalyElectricity", map.GridCoords);
+            if (trap)
+                SSpawnAtPosition("AnomalyTrapElectricity", map.GridCoords);
+        });
+        await RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<InnerBodyAnomalyComponent>(target), Is.EqualTo(trap));
+            Assert.That(SEntMan.HasComponent<SymbiosisComponent>(target), Is.False);
+            var component = SComp<AnomalyComponent>(target);
+            var before = component.Health;
+            Server.System<ServerAnomalySystem>().DoAnomalyPulse(target, component);
+            Assert.That(SEntMan.HasComponent<AnomalyPulsingComponent>(target));
+            Assert.That(component.Health, Is.EqualTo(before));
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task OrdinaryAnomalyCoreRegression(bool collapse)
     {
         var map = await CreateTestMap();
