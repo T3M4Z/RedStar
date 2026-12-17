@@ -100,13 +100,16 @@ public sealed partial class CorrectionalLaborSystem
                 AddContract(actor, order, Add);
                 break;
             case PrisonDevice.Recycler:
-                if (account.Recycled)
+                if (account.Recycled && !order.Sponsor.IsValid())
+                {
+                    page.Details += "\n" + Loc.GetString("rs-labor-complete");
                     break;
+                }
                 page.Details += "\n" + Loc.GetString("rs-labor-missing");
                 if (!order.Sponsor.IsValid())
                     Add("rs-labor-recycle", () => Recycle(actor, order, false));
                 else if (order.Escort.IsValid())
-                    Add("rs-labor-deliver", () => Deliver(actor, order));
+                    Add(account.Recycled ? "rs-labor-deliver-unpaid" : "rs-labor-deliver", () => Deliver(actor, order));
                 else
                     page.Details += "\n" + Loc.GetString("rs-labor-active");
                 break;

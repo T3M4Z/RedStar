@@ -36,7 +36,7 @@ public sealed partial class CorrectionalLaborSystem
             });
         }
 
-        if (account.Recycled || account.Trust == 0)
+        if (account.EscortDelivered || account.Trust == 0)
             return;
 
         if (!order.Sponsor.IsValid())
