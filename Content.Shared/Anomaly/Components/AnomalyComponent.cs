@@ -273,6 +273,8 @@ public sealed partial class AnomalyComponent : Component
 
     [DataField]
     public bool DeleteEntity = true;
+
+    public bool Ending; // RS14 - guard reentrant and deferred shutdown
 }
 
 /// <summary>

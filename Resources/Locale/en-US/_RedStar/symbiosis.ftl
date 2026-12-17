@@ -1,0 +1,13 @@
+research-technology-anomaly-symbiosis = Anomaly symbiosis
+guide-entry-anomaly-symbiosis = Anomaly symbiosis
+surgery-procedure-implant-anomaly-core = Implant an active anomaly core
+surgery-step-implant-anomaly-core = Fuse the active core with the brain
+symbiosis-incompatible = Symbiosis failed. Check host health, brain, source type and decay.
+symbiosis-induced = Induced • reserve { $health }% • instability { $instability }% • up to { $pulses } normal pulses
+symbiosis-implant = Implant • reserve { $health }% • instability { $instability }% • up to { $pulses } normal pulses
+symbiosis-aligned = Resonance. The next pulse costs half as much.
+symbiosis-tune = For resonance keep severity at 40–70% and instability at 25–50%.
+symbiosis-efficient = A gentle pulse. You feel the resonance.
+symbiosis-strain = A violent shudder. You feel no resonance.
+symbiosis-dampened = You spend part of your reserve to suppress the anomaly.
+symbiosis-vessel-refused = A live implant is required for a vessel connection.

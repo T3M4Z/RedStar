@@ -26,6 +26,7 @@ public abstract partial class AnomalyScannerSystem : EntitySystem
             if (component.ScannedAnomaly != args.Anomaly)
                 continue;
 
+            component.ScannedAnomaly = null; // RS14 - a new experiment may reuse the same body
             UI.CloseUi(uid, AnomalyScannerUiKey.Key);
             // Anomaly over, reset all the appearance data
             Appearance.SetData(uid, AnomalyScannerVisuals.HasAnomaly, false);

@@ -25,6 +25,7 @@
   children:
   - APE
   - ScannersAndVessels
+  - AnomalySymbiosis # RS14
 
 - type: guideEntry
   id: ScannersAndVessels
