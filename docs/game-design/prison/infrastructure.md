@@ -20,8 +20,15 @@
 
 ## V0.9 · стенд
 
-Отдельное тестовое пространство на действующей станции позволяет использовать её настоящие записи, воду, нагрев и три роли без новой карты в ротации. Подготовку и сброс ограничить администратором и тестовыми участниками. Не обнулять счета других персонажей. Одиночная проверка отвечает за последовательность состояний, социальная — за переговоры и удобство обмена.
+Команда `prisonlab setup` ставит тестовую камеру на свободной площадке существующей станции. Так в тесте участвуют настоящая сетка, атмосфера и манифест. Решётки и устройства оставляют южный выход открытым для проверки выезда. Для реального содержания нужна штатная закрываемая камера. [Инструкция](../playtests/correctional-labor.md). Одиночная проверка отвечает за последовательность состояний, социальная — за переговоры и удобство обмена.
 
 ## V1.0 · критерии
 
 Один игрок без карты и надзирателя находит задания, зарабатывает максимум три талона, может готовить, писать и играть после исчерпания выплат. Два игрока обмениваются предметами без передачи долга. Выезд доброволен, смена статуса отзывает старые действия. Требуются CI, повторная игра, отчёт владельца и отдельное решение о слиянии.
+
+## Код и ресурсы
+
+- [Сервер](https://github.com/T3M4Z/RedStar/tree/gameplay/correctional-labor/Content.Server/_RedStar/CorrectionalLabor) повторно собирает действия по актуальной записи. Индекс действует только для последней персональной страницы. Сервер заново проверяет доступ, дальность, состав рук и ревизию заказа.
+- [Сообщения](https://github.com/T3M4Z/RedStar/tree/gameplay/correctional-labor/Content.Shared/_RedStar/CorrectionalLabor) и [окно XAML](https://github.com/T3M4Z/RedStar/tree/gameplay/correctional-labor/Content.Client/_RedStar/CorrectionalLabor) общие для устройств. После изменения со стороны другого персонажа нажать «Обновить». Старый выбор отклоняется.
+- [Прототипы](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Prototypes/_RedStar/Entities/Structures/correctional_labor.yml). Использованы штатные спрайты без копирования. Лицензии и авторство — [computers.rsi](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Textures/Structures/Machines/computers.rsi/meta.json), [fax_machine.rsi](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Textures/Structures/Machines/fax_machine.rsi/meta.json), [VendingMachines/snack.rsi](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Textures/Structures/Machines/VendingMachines/snack.rsi/meta.json), [recycler.rsi](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Textures/Structures/Machines/recycler.rsi/meta.json), [microwave.rsi](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Textures/Structures/Machines/microwave.rsi/meta.json), [документы](https://github.com/T3M4Z/RedStar/blob/gameplay/correctional-labor/Resources/Textures/Objects/Misc/bureaucracy.rsi/meta.json).
+- Подогреватель нагревает раствор еды до 343,15 К. Штатный DrinkRamen вмещает 30 единиц при 25 уже заполненных, а для всей порции нужно добавить 8 воды. Поэтому RS14PrisonRamen наследует содержимое и поведение, но вмещает 35. Приборы не требуют подключения к сети. Стоимость и электричество следует оценить до размещения на обычных картах.
