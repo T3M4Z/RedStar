@@ -19,6 +19,7 @@ public sealed class PrisonAccount
     public bool Filed;
     public bool Recycled;
     public bool EscortDelivered;
+    public int Pressed;
     public bool Cheated;
     public EntityUid LoadedDie;
 

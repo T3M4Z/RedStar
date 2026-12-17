@@ -1,3 +1,4 @@
+using Content.Shared.Stacks;
 #nullable enable
 using System.Linq;
 using Content.Shared._RedStar.CorrectionalLabor;
@@ -162,6 +163,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
 
     [TestCase("ramen")]
     [TestCase("shop")]
+    [TestCase("press")]
     [TestCase("dice")]
     [TestCase("contract")]
     [TestCase("after-cleanup")]
@@ -197,7 +199,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var terminal = Place("RS14PrisonTerminal");
             var shop = Place("RS14PrisonShop");
             var staff = Place("RS14PrisonStaff");
-            var recycler = Place("RS14CorrectionalLaborStation");
+            var recycler = Place(route == "press" ? "RS14PrisonWorkshop" : "RS14CorrectionalLaborStation");
             var heater = Place("RS14PrisonHeater");
 
             PrisonPage Open(EntityUid device, EntityUid actor)
@@ -214,7 +216,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                     "rs-labor-start" or "rs-labor-reissue" or "rs-labor-file" => desk,
                     "rs-labor-heat" => heater,
                     "rs-labor-contract" or "rs-labor-escort" or "rs-labor-confirm" => staff,
-                    "rs-labor-recycle" or "rs-labor-deliver" or "rs-labor-deliver-unpaid" => recycler,
+                    "rs-labor-press" or "rs-labor-recycle" or "rs-labor-deliver" or "rs-labor-deliver-unpaid" => recycler,
                     "rs-labor-request" or "rs-labor-accept" or "rs-labor-cancel" => terminal,
                     _ => shop,
                 };
@@ -330,6 +332,54 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(account.Recycled, Is.False);
             Assert.That(HandSys.IsHolding(worker, bag), Is.True);
             Pick(wrapper);
+
+            if (route == "press")
+            {
+                var stacks = SEntMan.System<SharedStackSystem>();
+                void ConsumeSheet()
+                {
+                    var found = 0;
+                    var query = SEntMan.EntityQueryEnumerator<StackComponent>();
+                    while (query.MoveNext(out var uid, out _))
+                    {
+                        if (SEntMan.IsQueuedForDeletion(uid) ||
+                            SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID != "SheetSteel1")
+                            continue;
+
+                        Assert.That(stacks.GetCount(uid), Is.EqualTo(1));
+                        Assert.That(stacks.TryUse(uid, 1), Is.True);
+                        found++;
+                    }
+                    Assert.That(found, Is.EqualTo(1));
+                }
+
+                var press = GetAction("rs-labor-recycle");
+                press();
+                press();
+                Assert.That(account.Pressed, Is.EqualTo(1));
+                Assert.That(account.Balance, Is.EqualTo(1));
+                ConsumeSheet();
+                SEntMan.DeleteEntity(bag);
+                SEntMan.DeleteEntity(wrapper);
+                recycler = Place("RS14PrisonWorkshop");
+                bag = Place("FoodPacketChipsTrash");
+                wrapper = Place("FoodPacketChocolateTrash");
+                Pick(bag);
+                Pick(wrapper);
+                var expired = GetAction("rs-labor-press");
+                Assert.That(security.TryChangeStatus(key, SecurityStatus.Discharged, null), Is.True);
+                expired();
+                Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                Assert.That(security.TryChangeStatus(key, SecurityStatus.Detained, null), Is.True);
+                GetAction("rs-labor-press")();
+                Assert.That(account.Pressed, Is.EqualTo(2));
+                Assert.That(account.Balance, Is.EqualTo(1));
+                Assert.That(account.Trust, Is.EqualTo(2));
+                Assert.That(Open(recycler, worker).Rows, Is.Empty);
+                ConsumeSheet();
+                return;
+            }
 
             if (route == "after-cleanup")
             {

@@ -49,10 +49,12 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
         args.Handled = _ui.TryOpenUi(uid, PrisonUiKey.Main, args.User);
     }
 
-    private void Recycle(EntityUid user, CorrectionalLaborOrder order, bool supervised)
+    private void Recycle(EntityUid device, EntityUid user, CorrectionalLaborOrder order, bool supervised)
     {
         var account = order.Account;
-        if (supervised ? account.EscortDelivered : account.Recycled)
+        var machine = Comp<CorrectionalLaborStationComponent>(device);
+        var produce = machine.RecoveredProduct != null && account.Pressed < machine.BatchLimit;
+        if (supervised ? account.EscortDelivered : account.Recycled && !produce)
         {
             _popup.PopupEntity(Loc.GetString("rs-labor-complete"), user, user);
             return;
@@ -82,6 +84,15 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
             return;
         }
 
+        // Accept and consume one physical pair in a single server action. No partial deposits.
+        QueueDel(bag);
+        QueueDel(wrapper);
+        if (produce && machine.RecoveredProduct is { } product)
+        {
+            account.Pressed++;
+            SpawnAtPosition(product, Transform(device).Coordinates);
+        }
+
         if (!account.Recycled)
         {
             account.Recycled = true;
@@ -96,8 +107,6 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
 
         order.CancelContract();
         order.Revision++;
-        QueueDel(bag);
-        QueueDel(wrapper);
         ShowBalance(user, account);
         if (supervised)
             _popup.PopupEntity(Loc.GetString("rs-labor-eligible"), user, user);

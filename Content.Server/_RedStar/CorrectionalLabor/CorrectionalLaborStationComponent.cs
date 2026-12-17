@@ -1,3 +1,4 @@
+using Robust.Shared.Prototypes;
 using Content.Shared._RedStar.CorrectionalLabor;
 
 namespace Content.Server._RedStar.CorrectionalLabor;
@@ -7,6 +8,13 @@ public sealed partial class CorrectionalLaborStationComponent : Component
 {
     [DataField]
     public PrisonDevice Device;
+
+    // A standard collection point never dispenses construction materials.
+    [DataField]
+    public EntProtoId? RecoveredProduct;
+
+    [DataField]
+    public int BatchLimit;
 
     // Each viewer has a private, single-use list of operations, never a shared selection.
     public readonly Dictionary<EntityUid, PrisonSession> Sessions = new();
