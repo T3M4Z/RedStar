@@ -26,4 +26,24 @@
 
 [Серверные системы и журнал выдачи](https://github.com/T3M4Z/RedStar/tree/df1ab852503a38d9021532242bbac1e35bb10608/Content.Server/_RedStar/CorrectionalLabor) используют события изменения и удаления записей. [Прототипы](https://github.com/T3M4Z/RedStar/blob/df1ab852503a38d9021532242bbac1e35bb10608/Resources/Prototypes/_RedStar/Entities/Structures/correctional_labor.yml) · [Русские строки](https://github.com/T3M4Z/RedStar/blob/df1ab852503a38d9021532242bbac1e35bb10608/Resources/Locale/ru-RU/_RedStar/correctional-labor.ftl) · [Интеграционный тест](https://github.com/T3M4Z/RedStar/blob/df1ab852503a38d9021532242bbac1e35bb10608/Content.IntegrationTests/Tests/_RedStar/CorrectionalLaborTest.cs)
 
-[GitHub Actions](https://github.com/T3M4Z/RedStar/actions/runs/49995230832) подтвердил сборку и 421 успешный модульный тест. В отчёте NUnit тест `SortWithoutCardAndRejectStaleClaims` прошёл. В общем интеграционном прогоне восемь сбоев. Их связь с бригом не установлена. Следующий шаг — проверить, найдёт ли игрок задание и сможет ли выбирать бумаги из стопки без помощи офицера.
+### Разбор CI от 17.12.2026
+
+В [первом прогоне PR #2](https://github.com/T3M4Z/RedStar/actions/runs/49995230832/attempts/1) сборка прошла. Модульные тесты — 421 успешный, один пропуск. Интеграционные — 5209 успешных, восемь сбоев, два пропуска. `SortWithoutCardAndRejectStaleClaims` прошёл.
+
+Для сравнения взяты [первый](https://github.com/T3M4Z/RedStar/actions/runs/49922800896) и [второй](https://github.com/T3M4Z/RedStar/actions/runs/49998281817) прогоны PR #1. В нём к тому же `master` (`e480aae`) добавлены только Markdown-файлы. В обоих прогонах без механики воспроизвелись шесть сбоев.
+
+| Проверка | Что произошло |
+| --- | --- |
+| `PrototypesHaveKnownComponents` | При чтении компонента YAML отсутствует ключ `type`. В файле исправительных работ ключ есть у всех 11 компонентов восьми прототипов. |
+| `PreventIconSmoothCacheLeaks` | После появления объектов клиент отслеживает 468 из 479. В контрольном прогоне на `abb3b1f` те же числа. |
+| `GameMapsLoadableTest` × 3 | На Silly, Cluster и Awesome нет точек появления для `Surgeon`. |
+| `UninitializedSaveTest` | При создании `GrowingVat` получает `ActiveGrowingVat`, а `PowerDrill`, `GeneticChamber` и `AdvancedBoneGel` меняют компоненты. В списке нет прототипов брига. |
+
+Два других сбоя в этих контрольных прогонах не повторились.
+
+- `TestSuicideWhileDamaged` — после команды урон составил 199,99 при пороге 200. Персонаж остался жив. Возможная причина — округление при [распределении урона](https://github.com/T3M4Z/RedStar/blob/e480aaed78e2a1523c0e53fc65ffe3fc794c5248/Content.Shared/_Trauma/Damage/Upstream/DamageableSystem.Parts.cs#L112-L139). Точное место потери 0,01 по отчёту установить нельзя.
+- `DummyIconTest.Test` — при создании иконки начальный урон вызвал удаление `OrganHumanLiver` в системе травм. Клиент выдал предупреждение о невозможности привязать орган к карте или сетке. CI считает предупреждения ошибками.
+
+В первом прогоне журналы `gravestone-2`, `-3` и `-5` показывают, что тест наряда и эти две проверки использовали разные пары сервера и клиента. Часть сообщений в XML попала под чужие имена тестов, поэтому причины сверены со стеками и консолью. Связь с исправительными работами не подтверждена. [Повторный запуск](https://github.com/T3M4Z/RedStar/actions/runs/49995230832/attempts/2) на том же коммите и итог сравнения можно проверить в [PR #2](https://github.com/T3M4Z/RedStar/pull/2).
+
+Следующий шаг в игре — проверить, найдёт ли игрок задание и сможет ли выбирать бумаги из стопки без помощи офицера.
