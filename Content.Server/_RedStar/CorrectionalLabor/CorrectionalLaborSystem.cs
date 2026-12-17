@@ -5,9 +5,12 @@ using Content.Shared.CriminalRecords;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Security;
 using Content.Shared.StationRecords;
+using Content.Shared.StationRecords.Events;
 using Content.Shared.StationRecords.Systems;
 using Content.Shared.Verbs;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
+using Robust.Shared.Timing;
 
 namespace Content.Server._RedStar.CorrectionalLabor;
 
@@ -17,11 +20,16 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
     [Dependency] private StationRecordsSystem _records = default!;
     [Dependency] private HandsSystem _hands = default!;
     [Dependency] private PopupSystem _popup = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<CorrectionalLaborStationComponent, GetVerbsEvent<InteractionVerb>>(AddVerbs);
+        SubscribeLocalEvent<DnaComponent, GetVerbsEvent<InteractionVerb>>(AddPersonalVerbs);
+        SubscribeLocalEvent<RecordModifiedEvent>(OnRecordModified);
+        SubscribeLocalEvent<RecordRemovedEvent>(OnRecordRemoved);
     }
 
     private void AddVerbs(EntityUid uid, CorrectionalLaborStationComponent component, GetVerbsEvent<InteractionVerb> args)
@@ -87,8 +95,14 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
 
         QueueDel(bag);
         QueueDel(wrapper);
+        CloseOrder(ledger, key.Id);
+        GiveReward(user, reward);
+    }
+
+    private void GiveReward(EntityUid user, EntProtoId reward)
+    {
         SpawnAtPosition(reward, Transform(user).Coordinates);
-        _popup.PopupEntity(Loc.GetString("rs-labor-success"), site, user);
+        _popup.PopupEntity(Loc.GetString("rs-labor-success"), user, user);
     }
 
     /// <summary>

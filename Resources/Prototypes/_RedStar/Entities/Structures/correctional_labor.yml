@@ -9,3 +9,89 @@
     state: "off"
     color: "#ffa660"
   - type: CorrectionalLaborStation
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: RS14LaborPaper
+  components:
+  - type: Item
+    size: Tiny
+  - type: DamageOnHighSpeedImpact
+    damage:
+      types:
+        Blunt: 0
+  - type: StaticPrice
+    price: 0
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14RequestInfirmary
+  categories: [ HideSpawnMenu ]
+  name: infirmary request
+  description: Restock the dressing cart with sterile supplies.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: acquisition_form
+    color: "#aadfff"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14RequestKitchen
+  categories: [ HideSpawnMenu ]
+  name: bakery request
+  description: The baker needs a dry ingredient for dough.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: acquisition_form
+    color: "#aadfff"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14RequestBotany
+  categories: [ HideSpawnMenu ]
+  name: greenhouse request
+  description: The hydroponics trays are ready for sowing.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: acquisition_form
+    color: "#aadfff"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14ReceiptGauze
+  categories: [ HideSpawnMenu ]
+  name: receipt for sterile gauze
+  description: Medical textiles, one carton.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper_receipt
+    color: "#ffda92"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14ReceiptFlour
+  categories: [ HideSpawnMenu ]
+  name: receipt for flour
+  description: Wheat flour, one sack.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper_receipt
+    color: "#ffda92"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14ReceiptSeeds
+  categories: [ HideSpawnMenu ]
+  name: receipt for seeds
+  description: Seed stock, one crate.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper_receipt
+    color: "#ffda92"
