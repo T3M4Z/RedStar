@@ -1,0 +1,36 @@
+name: Brig integration tests
+on:
+  push:
+    branches: [ci/correctional-labor]
+permissions:
+  contents: read
+concurrency:
+  group: redstar-brig-ci
+  cancel-in-progress: true
+jobs:
+  brig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DOTNET_gcServer: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Build and verify the brig
+        run: |
+          dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt \
+            --filter 'FullyQualifiedName~CorrectionalLaborTest' \
+            --logger 'trx;LogFileName=brig.trx' --results-directory results \
+            -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
+          grep -q 'outcome="Passed"' results/brig.trx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brig-results
+          path: results/
+          retention-days: 7
