@@ -32,14 +32,14 @@ public sealed partial class PrisonLabCommand : IConsoleCommand
     {
         if (shell.Player?.AttachedEntity is not { } body ||
             !_entities.System<SandboxSystem>().IsSandboxEnabled ||
-            !_entities.System<CorrectionalLaborSystem>().RunLab(shell.Player.UserId, body, args))
+            !_entities.System<CorrectionalLaborSystem>().RunLab(shell.Player.UserId, body, args, out var report))
         {
             shell.WriteError(Loc.GetString("rs-labor-sandbox"));
             shell.WriteLine(Help);
             return;
         }
 
-        shell.WriteLine(Loc.GetString("rs-labor-lab"));
+        shell.WriteLine(report ?? Loc.GetString("rs-labor-lab"));
     }
 }
 
@@ -63,7 +63,11 @@ public sealed partial class CorrectionalLaborSystem
 
     // Server console command only. No UI message accepts a target UID, station key or balance.
     internal bool RunLab(NetUserId owner, EntityUid body, string[] args)
+        => RunLab(owner, body, args, out _);
+
+    internal bool RunLab(NetUserId owner, EntityUid body, string[] args, out string? report)
     {
+        report = null;
         if (args.Length == 0)
             return false;
 
@@ -105,6 +109,22 @@ public sealed partial class CorrectionalLaborSystem
 
         switch (args[0])
         {
+            case "status" when args.Length == 1:
+                if (!ledger.Accounts.TryGetValue(lab.Dna, out var account))
+                    return false;
+
+                var summary = Loc.GetString("rs-labor-summary", ("balance", account.Balance), ("trust", account.Trust));
+                if (!ledger.Orders.TryGetValue(lab.Key.Id, out var active))
+                {
+                    report = summary + "\n" + Loc.GetString("rs-labor-lab-inactive");
+                    return true;
+                }
+
+                if (active.Account != account)
+                    return false;
+
+                report = summary + "\n" + Progress(active);
+                return true;
             case "release":
                 return _security.TryChangeStatus(lab.Key, SecurityStatus.Discharged, null);
             case "detain":
