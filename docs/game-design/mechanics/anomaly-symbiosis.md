@@ -2,7 +2,7 @@
 
 [Реестр](../README.md) · [Исходная концепция](../../development/gameplay-concepts/anomaly-symbiosis.md) · [Сценарий](../playtests/anomaly-symbiosis.md)
 
-17.12.2026 · [gameplay/anomaly-symbiosis, 11188dcf](https://github.com/T3M4Z/RedStar/tree/11188dcf49daa4145a1815a0bea244b658ce17ca) · [Разница с master](https://github.com/T3M4Z/RedStar/compare/master...gameplay/anomaly-symbiosis)
+17.12.2026 · [gameplay/anomaly-symbiosis, 11188dcf](https://github.com/T3M4Z/RedStar/tree/c5f3d26f29002f9742ec2df8170f54309ceaec24) · [Разница с master](https://github.com/T3M4Z/RedStar/compare/master...gameplay/anomaly-symbiosis)
 
 ## Задача и выбор
 
@@ -18,13 +18,13 @@
 
 ## Баланс и отличия от замысла
 
-По [описанию рабочей версии](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/docs/development/anomaly-symbiosis.md), при опасности 40–70% и нестабильности 25–50% расход за импульс снижается вдвое. Подавление стоит четверть запаса. Носитель выбирает между сохранением запаса и снижением риска для окружающих.
+По [описанию рабочей версии](https://github.com/T3M4Z/RedStar/blob/c5f3d26f29002f9742ec2df8170f54309ceaec24/docs/development/anomaly-symbiosis.md), при опасности 40–70% и нестабильности 25–50% расход за импульс снижается вдвое. Подавление стоит четверть запаса. Носитель выбирает между сохранением запаса и снижением риска для окружающих.
 
 Два способа начала опыта дают разные решения. Для первого не нужно добывать ядро, для второго не нужно исследовать индуктор. Инертный остаток исключает повторную имплантацию одного ресурса. Нулевая опасность сама по себе не заканчивает опыт. Исследование связи с артефактами остаётся идеей.
 
 ## Код и проверка
 
-[Жизненный цикл](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Content.Server/_RedStar/Anomaly/InnerBodyAnomalySystem.Symbiosis.cs) · [Расход и состояние](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Content.Shared/_RedStar/Anomaly/SymbiosisComponent.cs) · [Прототипы](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Resources/Prototypes/_RedStar/Anomaly/symbiosis.yml) · [Руководство](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Resources/ServerInfo/_RedStar/Guidebook/Science/AnomalySymbiosis.xml)
+[Жизненный цикл](https://github.com/T3M4Z/RedStar/blob/c5f3d26f29002f9742ec2df8170f54309ceaec24/Content.Server/_RedStar/Anomaly/InnerBodyAnomalySystem.Symbiosis.cs) · [Расход и состояние](https://github.com/T3M4Z/RedStar/blob/c5f3d26f29002f9742ec2df8170f54309ceaec24/Content.Shared/_RedStar/Anomaly/SymbiosisComponent.cs) · [Прототипы](https://github.com/T3M4Z/RedStar/blob/c5f3d26f29002f9742ec2df8170f54309ceaec24/Resources/Prototypes/_RedStar/Anomaly/symbiosis.yml) · [Руководство](https://github.com/T3M4Z/RedStar/blob/c5f3d26f29002f9742ec2df8170f54309ceaec24/Resources/ServerInfo/_RedStar/Guidebook/Science/AnomalySymbiosis.xml)
 
 [PR #4](https://github.com/T3M4Z/RedStar/pull/4) открыт. Статус — ожидает тестирования в игре.
 
@@ -83,3 +83,7 @@ flowchart TD
 ```
 
 Удаление тела исключает выдачу предмета в обоих случаях. Отдельно проверить отмену до имплантации. Ручная приёмка, баланс и нагрузка не подтверждены.
+
+## Контрольная точка после ревью (17.12.2026)
+
+[Решение владельца и передача](../decisions/symbiosis-review-handoff.md) · [Целевой CI новой ревизии](https://github.com/T3M4Z/RedStar/actions/runs/50055443646) — Success. Предыдущие результаты выше исторические. Новые изменения: форматирование дробных чисел, тип и способ связи в сканере, таймер вне прокрутки, цветовые предупреждения, сообщения носителю и переписанный гайдбук. Полный типизированный BUI ещё не реализован. Полный CI на момент записи выполняется; ручная игра и нагрузка не подтверждены.

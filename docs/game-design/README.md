@@ -21,6 +21,8 @@
 | 🟣 Предложения | [#8](https://github.com/T3M4Z/RedStar/issues/8) и [#9](https://github.com/T3M4Z/RedStar/issues/9) · [Все концепции](ideas/README.md) |
 | Навигация GitHub | [Открытые задачи](https://github.com/T3M4Z/RedStar/issues?q=is%3Aissue%20is%3Aopen) · [Активные PR](https://github.com/T3M4Z/RedStar/pulls) · [Граф зависимостей](roadmap.md#dependencies) |
 
+**Симбиоз — контрольная точка после ревью:** [передача в Work, решения и план продолжения](decisions/symbiosis-review-handoff.md). Целевой CI новой ревизии успешен, ручная приёмка не проведена.
+
 ## База геймдизайна
 
 [Принципы](vision.md) · [Идеи](ideas/README.md) · [Концепции](concepts/README.md) · [План](roadmap.md) · [Игровые проверки](playtests/README.md) · [Новая карточка](mechanics/template.md)
