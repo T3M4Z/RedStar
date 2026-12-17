@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Linq;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.FixedPoint;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Anomaly;
+using Content.Server.Anomaly.Effects;
+using Content.Shared.Power.EntitySystems;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Anomaly.Components;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
@@ -51,6 +58,210 @@ public sealed class AnomalySymbiosisTest : GameTest
     {
         var head = Server.System<BodySystem>().GetOrgan(patient, "Head")!.Value;
         return new ImplantAnomalyCoreEffect().Apply(head, doctor, core, null, SEntMan);
+    }
+
+    [TestPrototypes]
+    private const string StudyPrototypes = @"
+- type: entity
+  parent: TeslaCoil
+  id: SymbiosisTestCoil
+  components:
+  - type: LightningTarget
+    hitProbability: 1
+    priority: 100
+    damageFromLightning: 0
+";
+
+    [Test]
+    public async Task ElectricalStudyConsentAndWithdrawal()
+    {
+        var map = await CreateTestMap();
+        EntityUid patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            patient = Patient();
+            var doctor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            var study = SComp<ElectricalStudyComponent>(patient);
+            Assert.That(study.Action, Is.Not.Null);
+            void Consent(EntityUid user) =>
+                SEntMan.EventBus.RaiseLocalEvent(patient, new ElectricalStudyEvent { Performer = user });
+            Consent(doctor);
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Idle));
+            Consent(patient);
+            var exam = new SymbiosisExamEvent(patient);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref exam);
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Baseline));
+            Consent(patient);
+            Assert.That(study.Action, Is.Null);
+            Consent(patient);
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Withdrawn));
+            Assert.That(SComp<AnomalyComponent>(patient).Health, Is.EqualTo(1f));
+            Server.System<ServerAnomalySystem>().EndAnomaly(patient);
+        });
+        await RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<ElectricalStudyComponent>(patient), Is.False);
+            Assert.That(SEntMan.EntityQuery<AnomalyCoreComponent>().Single().IsDecayed);
+        });
+    }
+
+    [Test]
+    public async Task ElectricalStudyRequiresCompletedInstrumentScans()
+    {
+        var map = await CreateTestMap();
+        EntityUid patient = default, scientist = default, doctor = default;
+        await Server.WaitAssertion(() =>
+        {
+            patient = Patient();
+            doctor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            scientist = SSpawnAtPosition("MobHuman", map.GridCoords);
+            foreach (var uid in new[] { patient, doctor, scientist })
+            {
+                SEntMan.RemoveComponent<BarotraumaComponent>(uid);
+                SEntMan.RemoveComponent<RespiratorComponent>(uid);
+                SEntMan.RemoveComponent<TemperatureDamageComponent>(uid);
+            }
+            Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            SEntMan.EventBus.RaiseLocalEvent(patient, new ElectricalStudyEvent { Performer = patient });
+        });
+        // The surgeon's active hand is freed when the consumed core is deleted.
+        await RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            var analyzer = Hold(doctor, "HandheldHealthAnalyzer");
+            var use = new AfterInteractEvent(doctor, analyzer, patient, map.GridCoords, true);
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, use);
+            Assert.That(SComp<ElectricalStudyComponent>(patient).Phase, Is.EqualTo(StudyPhase.Baseline));
+        });
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            var study = SComp<ElectricalStudyComponent>(patient);
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Control));
+            var coil = SSpawnAtPosition("SymbiosisTestCoil", map.GridCoords);
+            Server.System<SharedBatterySystem>().SetCharge(coil, 0f);
+            var anomaly = SComp<AnomalyComponent>(patient);
+            Server.System<ServerAnomalySystem>().ChangeAnomalySeverity(patient, 0.2f - anomaly.Severity);
+            var scanner = Hold(scientist, "AnomalyScanner");
+            var use = new AfterInteractEvent(scientist, scanner, patient, map.GridCoords, true);
+            SEntMan.EventBus.RaiseLocalEvent(scanner, use);
+            Assert.That(study.Observer, Is.Null);
+        });
+        await RunSeconds(6);
+        await Server.WaitAssertion(() =>
+            Assert.That(SComp<ElectricalStudyComponent>(patient).Observer, Is.EqualTo(scientist)));
+    }
+
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task ElectricalRecordingDoesNotChangePulse(bool resonant, bool record)
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = Patient();
+            var doctor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var coil = SSpawnAtPosition("SymbiosisTestCoil", map.GridCoords);
+            Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            var study = SComp<ElectricalStudyComponent>(patient);
+            var anomaly = SComp<AnomalyComponent>(patient);
+            var system = Server.System<ServerAnomalySystem>();
+            system.ChangeAnomalySeverity(patient, (resonant ? 0.5f : 0.2f) - anomaly.Severity);
+            system.ChangeAnomalyStability(patient, 0.4f - anomaly.Stability);
+            var battery = Server.System<SharedBatterySystem>();
+            battery.SetCharge(coil, 0f);
+
+            // Isolate each measurement at full reserve. The sequence is tested separately.
+            if (record)
+            {
+                study.Phase = resonant ? StudyPhase.Trial : StudyPhase.Control;
+                study.Coil = coil;
+                var scan = new StudyScanEvent(doctor);
+                SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            }
+
+            Assert.That(anomaly.Health, Is.EqualTo(1f));
+            SEntMan.EventBus.RaiseLocalEvent(patient, new ActionAnomalyPulseEvent { Performer = patient });
+            var after = battery.GetCharge(coil);
+            Assert.That(after.Charge, Is.EqualTo(after.MaxCharge));
+            Assert.That(anomaly.Health, Is.EqualTo(resonant ? 0.9375f : 0.875f));
+            Assert.That((resonant ? study.Trial : study.Control).HasValue, Is.EqualTo(record));
+        });
+    }
+
+    [Test]
+    public async Task ElectricalStudyMeasuresOnlyPaidManualPulses()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = Patient();
+            var doctor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var scientist = SSpawnAtPosition("MobHuman", map.GridCoords);
+            var coil = SSpawnAtPosition("SymbiosisTestCoil", map.GridCoords);
+            Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            var study = SComp<ElectricalStudyComponent>(patient);
+            var anomaly = SComp<AnomalyComponent>(patient);
+            var system = Server.System<ServerAnomalySystem>();
+            var battery = Server.System<SharedBatterySystem>();
+            var scan = new StudyScanEvent(scientist);
+            var exam = new SymbiosisExamEvent(doctor);
+            void Tune(float severity)
+            {
+                system.ChangeAnomalySeverity(patient, severity - anomaly.Severity);
+                system.ChangeAnomalyStability(patient, 0.4f - anomaly.Stability);
+                battery.SetCharge(coil, 0f);
+            }
+
+            void Pulse() => SEntMan.EventBus.RaiseLocalEvent(patient,
+                new ActionAnomalyPulseEvent { Performer = patient });
+
+            SEntMan.EventBus.RaiseLocalEvent(patient, new ElectricalStudyEvent { Performer = patient });
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref exam);
+            Tune(0.5f);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Observer, Is.Null);
+            Tune(0.2f);
+            battery.SetCharge(coil, battery.GetCharge(coil).MaxCharge);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Observer, Is.Null);
+            Tune(0.2f);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Coil, Is.EqualTo(coil));
+            system.DoAnomalyPulse(patient);
+            Assert.That(study.Control, Is.Null);
+            Tune(0.2f);
+            Pulse();
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Checkup));
+            Assert.That(study.Control?.Cost, Is.EqualTo(0.125f));
+            Assert.That(study.Control?.Joules, Is.GreaterThan(0f));
+            Assert.That(study.Control?.Joules, Is.EqualTo(battery.GetCharge(coil).Charge));
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Observer, Is.Null);
+            var damage = Server.System<DamageableSystem>();
+            var slash = SProtoMan.Index<DamageTypePrototype>("Slash");
+            damage.TryChangeDamage(patient, new DamageSpecifier(slash, FixedPoint2.New(5)));
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref exam);
+            Assert.That(study.Worsened, Is.True);
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Checkup));
+            damage.TryChangeDamage(patient, new DamageSpecifier(slash, FixedPoint2.New(-10)));
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref exam);
+            Tune(0.5f);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Pulse();
+            Assert.That(study.Trial?.Cost, Is.EqualTo(0.0625f));
+            Assert.That(study.Trial?.Number, Is.EqualTo(3));
+            Assert.That(anomaly.Health, Is.EqualTo(0.6875f));
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.FinalExam));
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref exam);
+            Assert.That(study.Phase, Is.EqualTo(StudyPhase.Complete));
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Observer, Is.Null);
+        });
     }
 
     [Test]
