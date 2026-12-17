@@ -158,3 +158,24 @@
     sprite: Objects/Misc/bureaucracy.rsi
     state: paper_receipt
     color: "#ffda92"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonHeater
+  name: brig ramen warmer
+  components:
+  - type: CorrectionalLaborStation
+    device: Heater
+  - type: Sprite
+    sprite: Structures/Machines/microwave.rsi
+    state: mw
+
+# 20 dry ramen + 5 soy sauce + 8 water for a full batch.
+- type: entity
+  parent: DrinkRamen
+  id: RS14PrisonRamen
+  name: brig ramen cup
+  components:
+  - type: Solution
+    solution:
+      maxVol: 35

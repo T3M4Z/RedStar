@@ -1,5 +1,6 @@
 using Content.Shared._RedStar.CorrectionalLabor;
-using Content.Shared.Forensics.Components;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.StationRecords;
 using Robust.Server.GameObjects;
 
@@ -8,6 +9,8 @@ namespace Content.Server._RedStar.CorrectionalLabor;
 public sealed partial class CorrectionalLaborSystem
 {
     [Dependency] private UserInterfaceSystem _ui = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     private int _nextTicket;
 
     private void OnClosed(Entity<CorrectionalLaborStationComponent> ent, ref BoundUIClosedEvent args)
@@ -26,6 +29,7 @@ public sealed partial class CorrectionalLaborSystem
         var comp = Comp<CorrectionalLaborStationComponent>(device);
         comp.Sessions.Remove(actor, out var previous);
         if (!_ui.IsUiOpen(device, PrisonUiKey.Main, actor) || !Transform(device).Anchored ||
+            !_blocker.CanInteract(actor, device) || !_blocker.CanComplexInteract(actor) ||
             !_interaction.InRangeAndAccessible(actor, device) ||
             _station.GetOwningStation(device) is not { } station ||
             _station.GetOwningStation(actor) != station)
@@ -105,6 +109,21 @@ public sealed partial class CorrectionalLaborSystem
                     Add("rs-labor-deliver", () => Deliver(actor, order));
                 else
                     page.Details += "\n" + Loc.GetString("rs-labor-active");
+                break;
+            case PrisonDevice.Heater:
+                page.Details = Loc.GetString("rs-labor-heat-help");
+                foreach (var cup in _hands.EnumerateHeld(actor))
+                {
+                    if (MetaData(cup).EntityPrototype?.ID is not ("DrinkRamen" or "RS14PrisonRamen") || !CanSubmit(actor, cup))
+                        continue;
+
+                    Add("rs-labor-heat", () =>
+                    {
+                        if (_solutions.TryGetSolution(cup, "food", out var solution, out _))
+                            _solutions.SetTemperature(solution.Value, 343.15f);
+                    });
+                    break;
+                }
                 break;
             case PrisonDevice.Shop:
                 page.Details = Loc.GetString("rs-labor-shop-help");

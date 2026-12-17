@@ -45,12 +45,18 @@ public sealed partial class CorrectionalLaborSystem
         if (!ledger.Accounts.TryGetValue(record.DNA, out var account))
             ledger.Accounts.Add(record.DNA, account = new PrisonAccount());
 
-        ledger.Orders.Add(key.Id, new CorrectionalLaborOrder(record.DNA, account));
+        var order = new CorrectionalLaborOrder(record.DNA, account);
+        ledger.Orders.Add(key.Id, order);
         var query = EntityQueryEnumerator<DnaComponent>();
         while (query.MoveNext(out var user, out var dna))
         {
             if (dna.DNA == record.DNA && _station.GetOwningStation(user) == ev.Station)
+            {
+                if (account.Filed && !order.Worker.IsValid())
+                    order.Worker = user;
+
                 _popup.PopupEntity(Loc.GetString("rs-labor-offer"), user, user);
+            }
         }
     }
 

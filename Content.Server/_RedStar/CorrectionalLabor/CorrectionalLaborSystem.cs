@@ -1,3 +1,4 @@
+using Content.Shared.StationRecords.Events;
 using Content.Server.Hands.Systems;
 using Content.Server.Popups;
 using Content.Server.Station.Systems;
@@ -5,12 +6,11 @@ using Content.Shared.CriminalRecords;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Security;
 using Content.Shared.StationRecords;
-using Content.Shared.StationRecords.Events;
 using Content.Shared.StationRecords.Systems;
 using Content.Shared.Dice;
+using Content.Shared.Interaction;
 using Content.Shared._RedStar.CorrectionalLabor;
 using Content.Shared.Verbs;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -33,9 +33,20 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
             subs.Event<PrisonRequest>(OnRequest);
             subs.Event<BoundUIClosedEvent>(OnClosed);
         });
+        SubscribeLocalEvent<CorrectionalLaborStationComponent, InteractUsingEvent>(OnUseItem);
         SubscribeLocalEvent<DiceComponent, GetVerbsEvent<InteractionVerb>>(AddDieVerb);
         SubscribeLocalEvent<RecordModifiedEvent>(OnRecordModified);
         SubscribeLocalEvent<RecordRemovedEvent>(OnRecordRemoved);
+    }
+
+    // ActivatableUI handles empty-hand activation. Bring up the same window with both hands full.
+    private void OnUseItem(EntityUid uid, CorrectionalLaborStationComponent component, InteractUsingEvent args)
+    {
+        if (args.Handled || !Transform(uid).Anchored || !_blocker.CanComplexInteract(args.User) ||
+            !_interaction.InRangeAndAccessible(args.User, uid))
+            return;
+
+        args.Handled = _ui.TryOpenUi(uid, PrisonUiKey.Main, args.User);
     }
 
     private void Recycle(EntityUid user, CorrectionalLaborOrder order, bool supervised)

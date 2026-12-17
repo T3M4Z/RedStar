@@ -8,6 +8,7 @@ using Content.Server.CriminalRecords.Systems;
 using Content.Server.Verbs;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.CriminalRecords;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
@@ -19,12 +20,51 @@ using Content.Shared.StationRecords.Systems;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 
 namespace Content.IntegrationTests.Tests._RedStar;
 
 [TestFixture]
 public sealed class CorrectionalLaborTest : InteractionTest
 {
+    [Test]
+    public async Task PrisonTestSetupAndReset()
+    {
+        await Server.WaitPost(() =>
+        {
+            var grid = MapData.GridCoords.EntityId;
+            var mapGrid = SEntMan.GetComponent<MapGridComponent>(grid);
+            var map = SEntMan.System<SharedMapSystem>();
+            var floor = map.GetTileRef(grid, mapGrid, MapData.GridCoords).Tile;
+            var origin = map.AlignToGrid(MapData.GridCoords);
+            for (var x = -2; x <= 2; x++)
+            for (var y = -2; y <= 2; y++)
+                map.SetTile(grid, mapGrid, origin.Offset(new System.Numerics.Vector2(x, y)), floor);
+
+            var station = SEntMan.SpawnAttachedTo(null, origin);
+            SEntMan.EnsureComponent<StationDataComponent>(station);
+            SEntMan.EnsureComponent<StationRecordsComponent>(station);
+            SEntMan.EnsureComponent<StationMemberComponent>(grid).Station = station;
+            var admin = SEntMan.SpawnAttachedTo("InteractionTestMob", origin);
+            var labor = SEntMan.System<CorrectionalLaborSystem>();
+            Assert.That(labor.RunLab(default, admin, ["setup"]), Is.True);
+            Assert.That(labor.RunLab(default, admin, ["setup"]), Is.False);
+            var ledger = SEntMan.GetComponent<CorrectionalLaborLedgerComponent>(station);
+            var first = ledger.Orders.Values.Single();
+            Assert.That(labor.RunLab(default, admin, ["balance", "4"]), Is.False);
+            Assert.That(labor.RunLab(default, admin, ["balance", "3"]), Is.True);
+            Assert.That(first.Account.Balance, Is.EqualTo(3));
+            Assert.That(labor.RunLab(default, admin, ["release"]), Is.True);
+            Assert.That(ledger.Orders, Is.Empty);
+            Assert.That(labor.RunLab(default, admin, ["detain"]), Is.True);
+            Assert.That(ledger.Orders.Values.Single().Account, Is.SameAs(first.Account));
+            Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
+            Assert.That(ledger.Orders.Values.Single().Account.Balance, Is.Zero);
+        });
+    }
+
+    [TestCase("ramen")]
     [TestCase("shop")]
     [TestCase("dice")]
     [TestCase("contract")]
@@ -61,6 +101,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var shop = Place("RS14PrisonShop");
             var staff = Place("RS14PrisonStaff");
             var recycler = Place("RS14CorrectionalLaborStation");
+            var heater = Place("RS14PrisonHeater");
 
             PrisonPage Open(EntityUid device, EntityUid actor)
             {
@@ -74,6 +115,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 var device = label switch
                 {
                     "rs-labor-start" or "rs-labor-reissue" or "rs-labor-file" => desk,
+                    "rs-labor-heat" => heater,
                     "rs-labor-contract" or "rs-labor-escort" or "rs-labor-confirm" => staff,
                     "rs-labor-recycle" or "rs-labor-deliver" => recycler,
                     "rs-labor-request" or "rs-labor-accept" or "rs-labor-cancel" => terminal,
@@ -92,6 +134,9 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 .Any(v => v.Text == loc.GetString("rs-labor-start")), Is.False);
 
             var ledger = SEntMan.GetComponent<CorrectionalLaborLedgerComponent>(station);
+            var early = Open(desk, worker);
+            labor.HandleRequest(desk, worker, new PrisonRequest(early.Ticket, int.MaxValue));
+            Assert.That(ledger.Orders[key.Id].Pairs, Is.Empty);
             GetAction("rs-labor-start")();
             var abandoned = ledger.Orders[key.Id];
             var stale = GetAction("rs-labor-file");
@@ -110,6 +155,10 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var second = order.Pairs[1];
             Pick(first.Request);
             Pick(second.Receipt);
+            ui.CloseUi(desk, PrisonUiKey.Main, worker);
+            var useDesk = new Content.Shared.Interaction.InteractUsingEvent(worker, first.Request, desk, MapData.GridCoords);
+            SEntMan.EventBus.RaiseLocalEvent(desk, useDesk, true);
+            Assert.That(ui.IsUiOpen(desk, PrisonUiKey.Main, worker), Is.True);
             GetAction("rs-labor-file")();
             Assert.That(order.Pairs, Has.Count.EqualTo(2));
             Assert.That(HandSys.TryDrop(worker, second.Receipt), Is.True);
@@ -132,6 +181,21 @@ public sealed class CorrectionalLaborTest : InteractionTest
             SEntMan.DeleteEntity(second.Receipt);
 
             var stalePurchase = GetAction("rs-labor-raisins");
+            if (route == "ramen")
+            {
+                GetAction("rs-labor-ramen")();
+                Assert.That(account.Balance, Is.Zero);
+                var cup = Place("RS14PrisonRamen");
+                Pick(cup);
+                var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+                Assert.That(solutions.TryGetSolution(cup, "food", out var entity, out var contents), Is.True);
+                Assert.That(solutions.TryAddReagent(entity!.Value, "Water", 8), Is.True);
+                GetAction("rs-labor-heat")();
+                Assert.That(contents!.GetTotalPrototypeQuantity("HotRamen") > 0, Is.True);
+                Assert.That(contents.GetTotalPrototypeQuantity("DryRamen") == 0, Is.True);
+                return;
+            }
+
             if (route == "dice")
             {
                 GetAction("rs-labor-die")();
@@ -216,6 +280,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(ledger.Orders, Is.Empty);
             Assert.That(security.TryChangeStatus(key, SecurityStatus.Detained, null), Is.True);
             beforeRelease();
+            Assert.That(ledger.Orders[key.Id].Worker, Is.EqualTo(worker));
             Assert.That(ledger.Orders[key.Id].Account, Is.SameAs(account));
             Assert.That(account.Balance, Is.EqualTo(1));
             Assert.That(ledger.Orders[key.Id].ReviewRequested, Is.False);
