@@ -15,6 +15,7 @@ public enum PrisonDevice : byte
     Desk,
     Shop,
     Staff,
+    Heater,
 }
 
 [Serializable, NetSerializable]
