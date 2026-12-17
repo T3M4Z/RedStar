@@ -151,6 +151,10 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var second = order.Pairs[1];
             Pick(first.Request);
             Pick(second.Receipt);
+            ui.CloseUi(desk, PrisonUiKey.Main, worker);
+            var useDesk = new Content.Shared.Interaction.InteractUsingEvent(worker, first.Request, desk, MapData.GridCoords);
+            SEntMan.EventBus.RaiseLocalEvent(desk, useDesk, true);
+            Assert.That(ui.IsUiOpen(desk, PrisonUiKey.Main, worker), Is.True);
             GetAction("rs-labor-file")();
             Assert.That(order.Pairs, Has.Count.EqualTo(2));
             Assert.That(HandSys.TryDrop(worker, second.Receipt), Is.True);
@@ -257,6 +261,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(ledger.Orders, Is.Empty);
             Assert.That(security.TryChangeStatus(key, SecurityStatus.Detained, null), Is.True);
             beforeRelease();
+            Assert.That(ledger.Orders[key.Id].Worker, Is.EqualTo(worker));
             Assert.That(ledger.Orders[key.Id].Account, Is.SameAs(account));
             Assert.That(account.Balance, Is.EqualTo(1));
             Assert.That(ledger.Orders[key.Id].ReviewRequested, Is.False);

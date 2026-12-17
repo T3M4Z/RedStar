@@ -1,3 +1,4 @@
+using Content.Server.Administration;
 using Content.Server.CriminalRecords.Systems;
 using Content.Server.Mind;
 using Content.Server.Sandbox;
@@ -19,7 +20,7 @@ using Robust.Shared.Player;
 namespace Content.Server._RedStar.CorrectionalLabor;
 
 [AdminCommand(AdminFlags.Debug | AdminFlags.Fun)]
-public sealed class PrisonLabCommand : IConsoleCommand
+public sealed partial class PrisonLabCommand : IConsoleCommand
 {
     [Dependency] private readonly IEntityManager _entities = default!;
 
