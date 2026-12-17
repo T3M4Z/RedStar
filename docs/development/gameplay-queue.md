@@ -6,7 +6,7 @@
 
 | Приоритет | Оригинал концепции | Карточка реализации |
 | --- | --- | --- |
-| 1 | [Программа исправительных работ](gameplay-concepts/correctional-labor.md) | [Бриг](../game-design/mechanics/correctional-labor.md) |
+| 1 | [Программа исправительных работ](gameplay-concepts/correctional-labor.md) | [Бриг V0.1–V0.6](../game-design/prison/README.md) |
 | 2 | [Симбиоз аномалий](gameplay-concepts/anomaly-symbiosis.md) | [Наука и медицина](../game-design/mechanics/anomaly-symbiosis.md) |
 
 Геймдизайнерский ориентир для обеих механик: [KAVALDi — игровые слои ролей](https://github.com/KAVALDi/ideas-ss14/issues/3). Это не поручение по глобальной переработке профессий.

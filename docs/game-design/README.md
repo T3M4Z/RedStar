@@ -11,11 +11,11 @@
 
 ## Dashboard
 
-🟠 **Оба места ручной проверки заняты.** Сначала бриг, затем симбиоз. Результаты — в [#3](https://github.com/T3M4Z/RedStar/issues/3). Параллельно можно сверить версии пасеки в [#21](https://github.com/T3M4Z/RedStar/issues/21). Её перенос требует решения владельца.
+🟡 **[Бриг](prison/README.md) в разработке до комплексной проверки V0.6.** Результаты игры — в [#3](https://github.com/T3M4Z/RedStar/issues/3).
 
 | Срез | Действие |
 |---|---|
-| 🟠 Приёмка | [#5](https://github.com/T3M4Z/RedStar/issues/5) и [#6](https://github.com/T3M4Z/RedStar/issues/6) · [Сценарии](playtests/README.md) |
+| 🟠 Приёмка | [#6](https://github.com/T3M4Z/RedStar/issues/6) · [Сценарии](playtests/README.md) |
 | 🟡 Отдельная разработка | [#7](https://github.com/T3M4Z/RedStar/issues/7) · [Сравнить ветки](mechanics/beekeeping.md) |
 | 🔴 Полный CI | [#19](https://github.com/T3M4Z/RedStar/issues/19) · [Разобрать фон](debt.md) |
 | 🟣 Предложения | [#8](https://github.com/T3M4Z/RedStar/issues/8) и [#9](https://github.com/T3M4Z/RedStar/issues/9) · [Все концепции](ideas/README.md) |
@@ -31,7 +31,7 @@
 
 | Механика | Статус | Где находится код | Что дальше |
 | --- | --- | --- | --- |
-| [Исправительные работы](mechanics/correctional-labor.md) | Ожидает тестирования | [PR #2](https://github.com/T3M4Z/RedStar/pull/2), открыт | [Проверить наряд без СБ и повторную выдачу](playtests/correctional-labor.md) |
+| [Бриг](prison/README.md) | В разработке | [PR #2](https://github.com/T3M4Z/RedStar/pull/2) | [Этапы V0.2–V0.6](prison/README.md) |
 | [Симбиоз аномалий](mechanics/anomaly-symbiosis.md) | Ожидает тестирования | [PR #4](https://github.com/T3M4Z/RedStar/pull/4), открыт | [Сравнить индуктор и имплантацию с участием медика](playtests/anomaly-symbiosis.md) |
 | [Пчеловодство](mechanics/beekeeping.md) | В разработке | [Ветка stable](https://github.com/T3M4Z/RedStar/tree/beekeeping/stable), отдельное направление | Сверить варианты веток перед интеграцией |
 

@@ -1,4 +1,6 @@
-# Исправительные работы
+# Исправительные работы · архив V0.1
+
+> [Текущая версия и решения по бригу](../prison/README.md). Ниже описан исходный прототип df1ab85. Лимит одной награды действует только в V0.1.
 
 [Реестр](../README.md) · [Исходная концепция](../../development/gameplay-concepts/correctional-labor.md) · [PR #2](https://github.com/T3M4Z/RedStar/pull/2) · [Проверка в игре](../playtests/correctional-labor.md)
 
