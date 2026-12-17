@@ -110,6 +110,56 @@ public sealed class CorrectionalLaborTest : InteractionTest
         });
     }
 
+    [Test]
+    public async Task AmbiguousRecordAndChangedIdentityCannotClaim()
+    {
+        await Server.WaitPost(() =>
+        {
+            var records = SEntMan.System<StationRecordsSystem>();
+            var security = SEntMan.System<CriminalRecordsSystem>();
+            var labor = SEntMan.System<CorrectionalLaborSystem>();
+            var grid = MapData.GridCoords.EntityId;
+            var member = SEntMan.EnsureComponent<StationMemberComponent>(grid);
+            var station = SEntMan.SpawnAttachedTo(null, MapData.GridCoords);
+            SEntMan.EnsureComponent<StationDataComponent>(station);
+            SEntMan.EnsureComponent<StationRecordsComponent>(station);
+            member.Station = station;
+            var actor = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+            var dna = SEntMan.EnsureComponent<DnaComponent>(actor);
+            dna.DNA = "prison-same";
+            StationRecordKey Register() => records.AddRecordEntry<GeneralStationRecord>(station,
+                new GeneralStationRecord { Name = "Test", DNA = dna.DNA, JobPrototype = "Passenger" });
+            var key = Register();
+            records.AddRecordEntry(key, new CriminalRecord());
+            Assert.That(security.TryChangeStatus(key, SecurityStatus.Detained, null), Is.True);
+            var ledger = SEntMan.GetComponent<CorrectionalLaborLedgerComponent>(station);
+            var account = ledger.Orders[key.Id].Account;
+            account.Balance = 1;
+            var duplicate = Register();
+            Assert.That(labor.TryGetDetaineeRecord(actor, actor, out _), Is.False);
+            Assert.That(records.RemoveRecord(duplicate), Is.True);
+            Assert.That(labor.TryGetDetaineeRecord(actor, actor, out _), Is.True);
+            dna.DNA = "changed";
+            Assert.That(labor.TryGetDetaineeRecord(actor, actor, out _), Is.False);
+            dna.DNA = "prison-same";
+            var replacement = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+            SEntMan.EnsureComponent<DnaComponent>(replacement).DNA = dna.DNA;
+            Assert.That(labor.TryGetDetaineeRecord(replacement, replacement, out var same), Is.True);
+            Assert.That(same, Is.EqualTo(key));
+            Assert.That(ledger.Accounts.Count, Is.EqualTo(1));
+            var other = SEntMan.SpawnAttachedTo(null, MapData.GridCoords);
+            SEntMan.EnsureComponent<StationDataComponent>(other);
+            SEntMan.EnsureComponent<StationRecordsComponent>(other);
+            member.Station = other;
+            Assert.That(labor.TryGetDetaineeRecord(actor, actor, out _), Is.False);
+            member.Station = station;
+            Assert.That(security.TryChangeStatus(key, SecurityStatus.Discharged, null), Is.True);
+            Assert.That(security.TryChangeStatus(key, SecurityStatus.Detained, null), Is.True);
+            Assert.That(ledger.Orders[key.Id].Account, Is.SameAs(account));
+            Assert.That(account.Balance, Is.EqualTo(1));
+        });
+    }
+
     [TestCase("ramen")]
     [TestCase("shop")]
     [TestCase("dice")]
