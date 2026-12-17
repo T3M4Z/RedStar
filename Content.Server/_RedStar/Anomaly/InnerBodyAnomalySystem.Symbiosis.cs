@@ -130,6 +130,8 @@ public sealed partial class InnerBodyAnomalySystem
         _anomaly.RefreshPulseTimer(patient, anomaly);
         Dirty(patient, anomaly);
         link.DampenAction = _actions.AddAction(patient, DampenAction);
+        if (implanted && link.Profile == "AnomalyTrapElectricity")
+            AddComp<ElectricalStudyComponent>(patient).Action = _actions.AddAction(patient, StudyAction);
         _adminLog.Add(LogType.Anomaly, LogImpact.High,
             $"{ToPrettyString(user)} started {trap.ID} symbiosis on {ToPrettyString(patient)} with {ToPrettyString(source)}.");
         return true;
@@ -173,6 +175,11 @@ public sealed partial class InnerBodyAnomalySystem
         if (!TerminatingOrDeleted(ent))
         {
             _actions.RemoveAction(ent.Owner, ent.Comp.DampenAction);
+            if (TryComp<ElectricalStudyComponent>(ent, out var study))
+            {
+                _actions.RemoveAction(ent.Owner, study.Action);
+                RemCompDeferred<ElectricalStudyComponent>(ent);
+            }
             RemCompDeferred<SymbiosisComponent>(ent);
         }
     }

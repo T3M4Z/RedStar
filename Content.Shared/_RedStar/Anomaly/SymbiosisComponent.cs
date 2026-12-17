@@ -29,3 +29,8 @@ public sealed partial class SymbiosisComponent : Component
 public sealed partial class SymbiosisInducerComponent : Component;
 
 public sealed partial class DampenSymbiosisEvent : InstantActionEvent;
+
+public sealed partial class ElectricalStudyEvent : InstantActionEvent;
+
+[ByRefEvent]
+public readonly record struct SymbiosisExamEvent(EntityUid User);

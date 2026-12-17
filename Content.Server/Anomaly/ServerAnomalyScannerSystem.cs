@@ -96,6 +96,14 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
         base.OnDoAfter(ent, ref args);
 
         UpdateScannerWithNewAnomaly(ent, target.Value, ent);
+        // RS14-start
+        if (HasComp<ElectricalStudyComponent>(target.Value) &&
+            _serverAnomaly.GetSymbiosisGauges(target.Value, ent.Comp) != null)
+        {
+            var scan = new StudyScanEvent(args.User);
+            RaiseLocalEvent(target.Value, ref scan);
+        }
+        // RS14-end
     }
 
     [SubscribeLocalEvent]
@@ -124,6 +132,19 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
             UpdateScannerUi(uid, component);
         }
     }
+
+    // RS14-start
+    [SubscribeLocalEvent]
+    private void OnStudyChanged(ref StudyChangedEvent args)
+    {
+        var scanners = EntityQueryEnumerator<AnomalyScannerComponent>();
+        while (scanners.MoveNext(out var uid, out var scanner))
+        {
+            if (scanner.ScannedAnomaly == args.Patient)
+                UpdateScannerUi(uid, scanner);
+        }
+    }
+    // RS14-end
 
     private void OnScannerUiOpened(EntityUid uid, AnomalyScannerComponent component, BoundUIOpenedEvent args)
     {

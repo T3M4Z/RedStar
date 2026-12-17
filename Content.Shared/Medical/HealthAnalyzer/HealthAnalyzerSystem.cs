@@ -129,6 +129,14 @@ public abstract partial class HealthAnalyzerSystem : EntitySystem
             _audio.PlayPredicted(analyzer.Comp.ScanningEndSound, analyzer, args.User);
 
         BeginAnalyzingEntity(analyzer, args.Target.Value);
+        // RS14-start
+        if (_net.IsServer && !analyzer.Comp.Silent &&
+            HasComp<Content.Shared._RedStar.Anomaly.SymbiosisComponent>(args.Target.Value))
+        {
+            var exam = new Content.Shared._RedStar.Anomaly.SymbiosisExamEvent(args.User);
+            RaiseLocalEvent(args.Target.Value, ref exam);
+        }
+        // RS14-end
         OpenUserInterface(args.User, analyzer);
         args.Handled = true;
     }

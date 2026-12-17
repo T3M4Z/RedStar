@@ -87,3 +87,17 @@
   id: AnomalySymbiosis
   name: guide-entry-anomaly-symbiosis
   text: "/ServerInfo/_RedStar/Guidebook/Science/AnomalySymbiosis.xml"
+
+- type: entity
+  parent: BaseAction
+  id: ActionElectricalStudy
+  name: Join or withdraw from the coil study
+  description: Authorize one two-pulse series. Use again to withdraw. The implant remains active.
+  components:
+  - type: Action
+    useDelay: 1
+  - type: Sprite
+    sprite: Structures/Power/Generation/Tesla/coil.rsi
+    state: coil
+  - type: InstantAction
+    event: !type:ElectricalStudyEvent
