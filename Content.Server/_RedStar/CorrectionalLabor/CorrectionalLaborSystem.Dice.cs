@@ -34,6 +34,7 @@ public sealed partial class CorrectionalLaborSystem
                 order.Revision++;
                 QueueDel(die);
                 account.LoadedDie = SpawnAtPosition("d6DiceTricked", Transform(user).Coordinates);
+                account.LabItems?.Add(account.LoadedDie);
                 _popup.PopupEntity(Loc.GetString("rs-labor-hidden"), user, user);
             },
         });

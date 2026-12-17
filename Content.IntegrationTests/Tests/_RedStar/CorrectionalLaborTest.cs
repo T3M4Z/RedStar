@@ -95,6 +95,18 @@ public sealed class CorrectionalLaborTest : InteractionTest
             }
 
             Assert.That(reset, Does.Contain(loc.GetString("rs-labor-summary", ("balance", 0), ("trust", 0))));
+            var outsider = SEntMan.SpawnAttachedTo("Pen", origin);
+            var testItem = SEntMan.SpawnAttachedTo("Pen", origin);
+            ledger.Accounts[first.Dna].LabItems!.Add(testItem);
+            Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
+            Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(testItem), Is.True);
+            Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.True);
+            Assert.That(ledger.Orders, Is.Empty);
+            Assert.That(ledger.Accounts, Is.Empty);
+            Assert.That(SEntMan.IsQueuedForDeletion(outsider), Is.False);
+            Assert.That(SEntMan.IsQueuedForDeletion(admin), Is.False);
+            Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.False);
         });
     }
 
