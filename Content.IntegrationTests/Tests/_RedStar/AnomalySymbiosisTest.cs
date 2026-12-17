@@ -140,11 +140,15 @@ public sealed class AnomalySymbiosisTest : GameTest
 
             system.ChangeAnomalySeverity(patient, 0.5f - anomaly.Severity);
             system.ChangeAnomalyStability(patient, 0.4f - anomaly.Stability);
-            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-aligned", ("cost", 6.25f))));
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-profile-electricity")));
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-aligned", ("cost", 6.25f.ToString("0.##")))));
+            system.ChangeAnomalyStability(patient, 0.537f - anomaly.Stability);
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-instability", ("instability", 53.7f.ToString("0.#")))));
+            system.ChangeAnomalyStability(patient, 0.4f - anomaly.Stability);
             system.DoAnomalyPulse(patient);
             system.ChangeAnomalySeverity(patient, 0.2f - anomaly.Severity);
-            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-previous", ("number", 1), ("cost", 6.25f))));
-            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-tune", ("cost", 12.5f))));
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-previous", ("number", 1), ("cost", 6.25f.ToString("0.##")))));
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-tune", ("cost", 12.5f.ToString("0.##")))));
 
             system.ChangeAnomalyHealth(patient, 0.125f - anomaly.Health);
             Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-final")));

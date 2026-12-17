@@ -9,6 +9,7 @@ namespace Content.Shared._RedStar.Anomaly;
 public sealed partial class SymbiosisComponent : Component
 {
     public bool Implanted;
+    public string Profile = string.Empty;
     public EntityUid? DampenAction;
     public EntityUid Brain;
     public EntityUid Head;

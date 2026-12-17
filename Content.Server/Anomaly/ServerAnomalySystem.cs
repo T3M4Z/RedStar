@@ -236,34 +236,50 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
         // RS14-start
         if (TryComp<SymbiosisComponent>(anomaly, out var link))
         {
-            msg.AddText(Loc.GetString(link.Implanted ? "symbiosis-implant" : "symbiosis-induced",
-                ("health", MathF.Ceiling(anomalyComp.Health * 100)),
-                ("instability", MathF.Round(anomalyComp.Stability * 100, 1)),
-                ("pulses", MathF.Ceiling(anomalyComp.Health / link.BaseCost))));
+            var profile = link.Profile switch
+            {
+                "AnomalyTrapElectricity" => "symbiosis-profile-electricity",
+                "AnomalyTrapPyroclastic" => "symbiosis-profile-pyroclastic",
+                "AnomalyTrapIce" => "symbiosis-profile-ice",
+                "AnomalyTrapGravity" => "symbiosis-profile-gravity",
+                "AnomalyTrapBluespace" => "symbiosis-profile-bluespace",
+                _ => "symbiosis-profile-unknown",
+            };
+            msg.AddMarkupOrThrow("[color=#a4885c]" + Loc.GetString("symbiosis-readout") + "[/color]");
+            msg.PushNewline();
+            msg.AddText(Loc.GetString(profile) + " / " + Loc.GetString(link.Implanted ? "symbiosis-implant" : "symbiosis-induced"));
+            msg.PushNewline();
+            msg.AddText(Loc.GetString("symbiosis-reserve",
+                ("health", (int) MathF.Ceiling(anomalyComp.Health * 100)),
+                ("pulses", (int) MathF.Ceiling(anomalyComp.Health / link.BaseCost))));
+            msg.PushNewline();
+            msg.AddText(Loc.GetString("symbiosis-instability",
+                ("instability", (anomalyComp.Stability * 100).ToString("0.#"))));
             msg.PushNewline();
             if (link.PulseCount > 0)
             {
                 msg.AddText(Loc.GetString("symbiosis-previous", ("number", link.PulseCount),
-                    ("cost", link.LastCost * 100)));
+                    ("cost", (link.LastCost * 100).ToString("0.##"))));
                 msg.PushNewline();
             }
 
             var aligned = SymbiosisComponent.InResonance(anomalyComp.Severity, anomalyComp.Stability);
             var cost = link.PulseCost(aligned);
             if (HasComp<AnomalySupercriticalComponent>(anomaly))
-                msg.AddText(Loc.GetString("symbiosis-collapsing"));
+                msg.AddMarkupOrThrow("[color=crimson]" + Loc.GetString("symbiosis-collapsing") + "[/color]");
             else if (anomalyComp.Stability > anomalyComp.GrowthThreshold &&
                      anomalyComp.Severity + GetSeverityIncreaseFromGrowth(anomalyComp) >= 1f)
-                msg.AddText(Loc.GetString("symbiosis-collapse-risk"));
+                msg.AddMarkupOrThrow("[color=crimson]" + Loc.GetString("symbiosis-collapse-risk") + "[/color]");
             else
             {
-                msg.AddText(Loc.GetString(aligned ? "symbiosis-aligned" : "symbiosis-tune", ("cost", cost * 100)));
+                msg.AddText(Loc.GetString(aligned ? "symbiosis-aligned" : "symbiosis-tune", ("cost", (cost * 100).ToString("0.##"))));
                 if (anomalyComp.Health <= cost)
                 {
                     msg.PushNewline();
-                    msg.AddText(Loc.GetString("symbiosis-final"));
+                    msg.AddMarkupOrThrow("[color=goldenrod]" + Loc.GetString("symbiosis-final") + "[/color]");
                 }
             }
+            msg.PushNewline();
             msg.PushNewline();
         }
         // RS14-end
