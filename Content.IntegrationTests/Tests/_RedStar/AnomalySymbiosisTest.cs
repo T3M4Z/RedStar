@@ -232,6 +232,13 @@ public sealed class AnomalySymbiosisTest : GameTest
             Tune(0.2f);
             SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
             Assert.That(study.Coil, Is.EqualTo(coil));
+            Assert.That(study.Observer, Is.EqualTo(scientist));
+            var extra = SSpawnAtPosition("SymbiosisTestCoil", map.GridCoords);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Observer, Is.Null, "An ambiguous scan must clear the ready indicator");
+            SEntMan.DeleteEntity(extra);
+            SEntMan.EventBus.RaiseLocalEvent(patient, ref scan);
+            Assert.That(study.Observer, Is.EqualTo(scientist));
             system.DoAnomalyPulse(patient);
             Assert.That(study.Control, Is.Null);
             Tune(0.2f);
