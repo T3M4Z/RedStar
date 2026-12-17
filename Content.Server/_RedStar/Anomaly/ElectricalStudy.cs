@@ -172,7 +172,7 @@ public sealed partial class InnerBodyAnomalySystem
 
         if (FindCoil(ent) is not { } coil || study.Coil != null && study.Coil != coil)
         {
-            _popup.PopupEntity(Loc.GetString("sym-study-coil"), ent, args.User);
+            RejectStudyScan(ent, args.User, "sym-study-coil");
             return;
         }
 
@@ -186,10 +186,7 @@ public sealed partial class InnerBodyAnomalySystem
                 : null;
         if (error != null)
         {
-            study.Observer = null;
-            _popup.PopupEntity(Loc.GetString(error), ent, args.User);
-            _popup.PopupEntity(Loc.GetString(error), ent, ent);
-            StudyChanged(ent);
+            RejectStudyScan(ent, args.User, error);
             return;
         }
 
@@ -201,6 +198,16 @@ public sealed partial class InnerBodyAnomalySystem
         study.Coil = coil;
         study.Observer = args.User;
         _popup.PopupEntity(Loc.GetString("sym-study-armed"), ent, ent);
+        StudyChanged(ent);
+    }
+
+    private void RejectStudyScan(Entity<ElectricalStudyComponent> ent, EntityUid user, string reason)
+    {
+        // Keep the original coil for comparison, but never leave a failed scan armed.
+        ent.Comp.Observer = null;
+        var message = Loc.GetString(reason);
+        _popup.PopupEntity(message, ent, user);
+        _popup.PopupEntity(message, ent, ent);
         StudyChanged(ent);
     }
 
