@@ -1,0 +1,11 @@
+- type: entity
+  parent: BaseStructure
+  id: RS14CorrectionalLaborStation
+  name: brig recycling station
+  description: Hold one salty snack bag (chips, Boritos or Cheesie) and one sweet wrapper (chocolate, energy bar or C&Ds). Right-click to choose a reward. One set per detainee per shift.
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/VendingMachines/snack.rsi
+    state: "off"
+    color: "#ffa660"
+  - type: CorrectionalLaborStation
