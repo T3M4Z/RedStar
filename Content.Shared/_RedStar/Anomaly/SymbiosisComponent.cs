@@ -13,7 +13,10 @@ public sealed partial class SymbiosisComponent : Component
     public EntityUid Brain;
     public EntityUid Head;
     public int LastPercent = -1;
-    public int LastPulses = -1;
+    public int LastHalfUnits = -1;
+    public int PulseCount;
+    public float LastCost;
+    public float PulseCost(bool resonant) => resonant ? BaseCost / 2 : BaseCost;
     public float BaseCost => Implanted ? 0.125f : 0.25f;
 
     // Sample before random pulse drift, so the scientist can predict the cost.

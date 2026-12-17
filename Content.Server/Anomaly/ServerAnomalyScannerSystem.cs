@@ -98,12 +98,13 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
         if (TryComp<SymbiosisComponent>(args.Anomaly, out var link))
         {
             var percent = (int) MathF.Ceiling(args.Health * 100);
-            var pulses = (int) MathF.Ceiling(args.Health / link.BaseCost);
-            if (link.LastPercent == percent && link.LastPulses == pulses)
+            // Include the resonant cutoff even when the rounded percentage stays the same.
+            var halfUnits = (int) MathF.Ceiling(args.Health / link.PulseCost(true));
+            if (link.LastPercent == percent && link.LastHalfUnits == halfUnits)
                 return;
 
             link.LastPercent = percent;
-            link.LastPulses = pulses;
+            link.LastHalfUnits = halfUnits;
         }
         // RS14-end
         var query = EntityQueryEnumerator<AnomalyScannerComponent>();

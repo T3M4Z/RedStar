@@ -117,7 +117,9 @@ public abstract partial class AnomalySystem : EntitySystem
             !HasComp<AnomalySupercriticalComponent>(uid))
         {
             Popup.PopupEntity(Loc.GetString(resonance ? "symbiosis-efficient" : "symbiosis-strain"), uid, uid);
-            ChangeAnomalyHealth(uid, -link.BaseCost * (resonance ? 0.5f : 1f), component);
+            link.PulseCount++;
+            link.LastCost = link.PulseCost(resonance);
+            ChangeAnomalyHealth(uid, -link.LastCost, component);
         }
         // RS14-end
     }
@@ -353,7 +355,7 @@ public abstract partial class AnomalySystem : EntitySystem
     /// </summary>
     /// <param name="component"></param>
     /// <returns>The increase in severity for this anomaly</returns>
-    private float GetSeverityIncreaseFromGrowth(AnomalyComponent component)
+    protected float GetSeverityIncreaseFromGrowth(AnomalyComponent component) // RS14
     {
         var score = 1 + Math.Max(component.Stability - component.GrowthThreshold, 0) * 10;
         return score * component.SeverityGrowthCoefficient;

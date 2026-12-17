@@ -22,6 +22,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._RedStar;
@@ -83,6 +84,42 @@ public sealed class AnomalySymbiosisTest : GameTest
             Assert.That(SEntMan.HasComponent<SymbiosisComponent>(patient), Is.False);
             Assert.That(SEntMan.HasComponent<ActionGrantComponent>(patient), Is.False);
             Assert.That(SEntMan.EntityQuery<AnomalyCoreComponent>(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task ScannerForecastAndPulseHistory()
+    {
+        await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = Patient();
+            var doctor = SSpawnAtPosition("MobHuman", TestMap!.GridCoords);
+            Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            var system = Server.System<ServerAnomalySystem>();
+            var anomaly = SComp<AnomalyComponent>(patient);
+            var scanner = SSpawn("AnomalyScanner");
+            Server.System<ServerAnomalyScannerSystem>().UpdateScannerWithNewAnomaly(scanner, patient);
+            var loc = Server.ResolveDependency<ILocalizationManager>();
+            string Read() => system.GetScannerMessage(SComp<AnomalyScannerComponent>(scanner)).ToString();
+
+            system.ChangeAnomalySeverity(patient, 0.5f - anomaly.Severity);
+            system.ChangeAnomalyStability(patient, 0.4f - anomaly.Stability);
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-aligned", ("cost", 6.25f))));
+            system.DoAnomalyPulse(patient);
+            system.ChangeAnomalySeverity(patient, 0.2f - anomaly.Severity);
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-previous", ("number", 1), ("cost", 6.25f))));
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-tune", ("cost", 12.5f))));
+
+            system.ChangeAnomalyHealth(patient, 0.125f - anomaly.Health);
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-final")));
+            system.ChangeAnomalySeverity(patient, 0.99f - anomaly.Severity);
+            system.ChangeAnomalyStability(patient, 1f);
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-collapse-risk")));
+            Assert.That(Read(), Does.Not.Contain(loc.GetString("symbiosis-final")));
+            system.DoAnomalyPulse(patient);
+            Assert.That(Read(), Does.Contain(loc.GetString("symbiosis-collapsing")));
+            Assert.That(anomaly.Health, Is.EqualTo(0.125f));
         });
     }
 
