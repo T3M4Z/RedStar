@@ -54,7 +54,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
 
             Action GetAction(string label, EntityUid? actor = null)
             {
-                return verbs.GetLocalVerbs(actor ?? worker, worker, typeof(InteractionVerb))
+                return verbs.GetLocalVerbs(worker, actor ?? worker, typeof(InteractionVerb))
                     .Single(v => v.Text == loc.GetString(label)).Act!;
             }
 
@@ -150,7 +150,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 Assert.That(account.Recycled, Is.False);
                 Assert.That(access.TrySetTags(guard, ["Brig"]), Is.True);
                 GetAction("rs-labor-deliver")();
-                Assert.That(account.ContractCompleted, Is.True);
+                Assert.That(order.ContractCompleted, Is.True);
                 GetAction("rs-labor-request")();
                 Assert.That(order.ReviewRequested, Is.True);
                 GetAction("rs-labor-inspect", guard)();
@@ -161,7 +161,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 var recycle = GetAction("rs-labor-recycle");
                 recycle();
                 recycle();
-                Assert.That(account.ContractCompleted, Is.False);
+                Assert.That(order.ContractCompleted, Is.False);
             }
 
             Assert.That(account.Balance, Is.EqualTo(1));
@@ -176,6 +176,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(ledger.Orders[key.Id].Account, Is.SameAs(account));
             Assert.That(account.Balance, Is.EqualTo(1));
             Assert.That(ledger.Orders[key.Id].ReviewRequested, Is.False);
+            Assert.That(ledger.Orders[key.Id].ContractCompleted, Is.False);
             GetAction("rs-labor-raisins")();
             Assert.That(account.Balance, Is.Zero);
         });

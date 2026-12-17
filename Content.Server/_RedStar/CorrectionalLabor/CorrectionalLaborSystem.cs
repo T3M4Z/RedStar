@@ -49,7 +49,12 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
                     TryComp<CorrectionalLaborLedgerComponent>(key.OriginStation, out var ledger) &&
                     ledger.Orders.TryGetValue(key.Id, out var order) &&
                     MatchesWorker(user, order))
-                    Recycle(user, order, false);
+                {
+                    if (order.Sponsor.IsValid())
+                        _popup.PopupEntity(Loc.GetString("rs-labor-active"), user, user);
+                    else
+                        Recycle(user, order, false);
+                }
                 else
                     _popup.PopupEntity(Loc.GetString("rs-labor-denied"), user, user);
             },
@@ -85,18 +90,20 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
 
         if (salty is not { } bag || sweet is not { } wrapper)
         {
-            _popup.PopupEntity(Loc.GetString("rs-labor-missing"), site, user);
+            _popup.PopupEntity(Loc.GetString("rs-labor-missing"), user, user);
             return;
         }
 
         account.Recycled = true;
-        account.ContractCompleted = supervised;
+        order.ContractCompleted = supervised;
         account.Balance++;
         order.CancelContract();
         order.Revision++;
         QueueDel(bag);
         QueueDel(wrapper);
         ShowBalance(user, account);
+        if (supervised)
+            _popup.PopupEntity(Loc.GetString("rs-labor-eligible"), user, user);
     }
 
     /// <summary>

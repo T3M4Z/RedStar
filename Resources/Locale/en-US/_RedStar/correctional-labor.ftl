@@ -49,3 +49,6 @@ rs-labor-deliver = Deliver escorted cleanup (+1 and petition rights)
 rs-labor-absent = The sponsor must be nearby. Delivery also requires your authorized escort.
 rs-labor-request = Petition for sentence review
 rs-labor-pending = Security can see your petition by right-clicking you. Notify an officer. The timer is unchanged.
+rs-labor-letter = Shop — paper and pen (1 voucher)
+rs-labor-eligible = Job complete. Right-click yourself to petition security for a sentence review.
+rs-labor-active = Finish or cancel the current contract by right-clicking yourself.

@@ -13,7 +13,7 @@ public sealed partial class CorrectionalLaborSystem
     private void AddShop(EntityUid user, CorrectionalLaborOrder order, Action<string, Action> add)
     {
         var account = order.Account;
-        void Offer(string label, EntProtoId product, int cost, bool privilege = false)
+        void Offer(string label, EntProtoId product, int cost, bool privilege = false, EntProtoId? extra = null)
         {
             if (account.Balance < cost || privilege && account.Trust == 0)
                 return;
@@ -26,6 +26,9 @@ public sealed partial class CorrectionalLaborSystem
                 account.Balance -= cost;
                 order.Revision++;
                 SpawnAtPosition(product, Transform(user).Coordinates);
+                if (extra is { } second)
+                    SpawnAtPosition(second, Transform(user).Coordinates);
+
                 ShowBalance(user, account);
             });
         }
@@ -34,6 +37,7 @@ public sealed partial class CorrectionalLaborSystem
         Offer("rs-labor-chocolate", "FoodSnackChocolate", 1);
         Offer("rs-labor-raisins", "FoodSnackRaisins", 1);
         Offer("rs-labor-ramen", "DrinkRamen", 2);
+        Offer("rs-labor-letter", "Paper", 1, true, "Pen");
         Offer("rs-labor-die", "d6Dice", 2, true);
 
         if (account.Trust == 0)

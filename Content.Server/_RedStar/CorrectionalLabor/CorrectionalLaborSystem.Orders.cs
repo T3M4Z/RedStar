@@ -130,7 +130,7 @@ public sealed partial class CorrectionalLaborSystem
             Add(order.Worker.IsValid() ? "rs-labor-reissue" : "rs-labor-start", () => Issue(user, order));
         }
 
-        if (!account.Recycled)
+        if (!account.Recycled && !order.Sponsor.IsValid())
             Add("rs-labor-recycle", () => Recycle(user, order, false));
 
         AddShop(user, order, Add);

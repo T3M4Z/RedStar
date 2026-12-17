@@ -69,7 +69,7 @@ public sealed partial class CorrectionalLaborSystem
     private void AddContract(EntityUid worker, CorrectionalLaborOrder order, Action<string, Action> add)
     {
         var account = order.Account;
-        if (account.ContractCompleted && account.Trust == 2 && !order.ReviewRequested)
+        if (order.ContractCompleted && account.Trust == 2 && !order.ReviewRequested)
         {
             add("rs-labor-request", () =>
             {

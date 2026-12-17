@@ -17,7 +17,6 @@ public sealed class PrisonAccount
     public bool Filed;
     public bool Recycled;
     public bool Cheated;
-    public bool ContractCompleted;
 
     public int Trust => Cheated ? 0 : (Filed ? 1 : 0) + (Recycled ? 1 : 0);
 }
@@ -31,6 +30,7 @@ public sealed class CorrectionalLaborOrder(string dna, PrisonAccount account)
     public readonly List<(EntityUid Request, EntityUid Receipt)> Pairs = new();
     public EntityUid Sponsor;
     public EntityUid Escort;
+    public bool ContractCompleted;
     public bool ReviewRequested;
     public bool Accepted;
     public int Revision;
