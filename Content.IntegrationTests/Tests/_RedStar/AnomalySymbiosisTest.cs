@@ -19,6 +19,7 @@ using Content.Shared._RedStar.Anomaly;
 using Content.Shared.Actions;
 using Content.Shared.Anomaly;
 using Content.Shared.Anomaly.Components;
+using Content.Shared.Anomaly.Effects.Components;
 using Content.Shared.Body;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -125,6 +126,9 @@ public sealed class AnomalySymbiosisTest : GameTest
             }
             Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
             SEntMan.EventBus.RaiseLocalEvent(patient, new ElectricalStudyEvent { Performer = patient });
+            // This case requires uninterrupted DoAfters. A passive shock can drop either tool
+            // or raise damage above the baseline while the scanner is running.
+            SComp<ElectricityAnomalyComponent>(patient).PassiveElectrocutionChance = 0f;
         });
         // The surgeon's active hand is freed when the consumed core is deleted.
         await RunTicksSync(3);
