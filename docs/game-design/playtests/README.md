@@ -4,7 +4,7 @@
 
 | Сценарий | Когда проводить | Отчёт |
 | --- | --- | --- |
-| [Бриг](correctional-labor.md) | После расширения до V0.6 | Наблюдений пока нет |
+| [Бриг](correctional-labor.md) | Повтор V0.9–V1.0 | [Отчёт владельца](https://github.com/T3M4Z/RedStar/issues/3#issuecomment-7806580864) · 26/28 соло |
 | [Симбиоз](anomaly-symbiosis.md) | [PR #4](https://github.com/T3M4Z/RedStar/pull/4) · 11188dcf · ожидает игры | Наблюдений пока нет |
 | [Пасека](beekeeping.md) | После выбора SHA и освобождения места | Нет отчёта |
 

@@ -25,7 +25,9 @@
 
 ## BRIG
 
-[Эпик #5](https://github.com/T3M4Z/RedStar/issues/5) · [Дорожная карта V0.1–0.6](prison/README.md) · In Progress · P1 · XL · [PR #2](https://github.com/T3M4Z/RedStar/pull/2)
+[Эпик #5](https://github.com/T3M4Z/RedStar/issues/5) · [Дорожная карта V0.1–1.0](prison/README.md) · In Progress · P1 · XL · [PR #2](https://github.com/T3M4Z/RedStar/pull/2)
+
+[#41](https://github.com/T3M4Z/RedStar/issues/41) · [#42](https://github.com/T3M4Z/RedStar/issues/42) устройства → [#43](https://github.com/T3M4Z/RedStar/issues/43) доверие → [#44](https://github.com/T3M4Z/RedStar/issues/44) стенд → [#45](https://github.com/T3M4Z/RedStar/issues/45) приёмка.
 
 ## SYM
 
