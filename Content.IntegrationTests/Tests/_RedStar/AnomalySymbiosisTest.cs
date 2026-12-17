@@ -87,6 +87,41 @@ public sealed class AnomalySymbiosisTest : GameTest
         });
     }
 
+    [TestCase(false, false, 0.25f)]
+    [TestCase(false, true, 0.125f)]
+    [TestCase(true, false, 0.125f)]
+    [TestCase(true, true, 0.0625f)]
+    public async Task PulseCostBySource(bool implanted, bool resonant, float cost)
+    {
+        await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = Patient();
+            if (implanted)
+            {
+                var doctor = SSpawnAtPosition("MobHuman", TestMap!.GridCoords);
+                Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            }
+            else
+            {
+                var device = Hold(patient, "SymbiosisInducer");
+                SEntMan.EventBus.RaiseLocalEvent(device, new UseInHandEvent(patient));
+            }
+
+            var system = Server.System<ServerAnomalySystem>();
+            var anomaly = SComp<AnomalyComponent>(patient);
+            system.ChangeAnomalySeverity(patient, (resonant ? 0.5f : 0.2f) - anomaly.Severity);
+            system.ChangeAnomalyStability(patient, 0.4f - anomaly.Stability);
+            var before = anomaly.Health;
+            system.DoAnomalyPulse(patient);
+            var link = SComp<SymbiosisComponent>(patient);
+            Assert.That(link.Implanted, Is.EqualTo(implanted));
+            Assert.That(link.PulseCount, Is.EqualTo(1));
+            Assert.That(link.LastCost, Is.EqualTo(cost));
+            Assert.That(anomaly.Health, Is.EqualTo(before - cost));
+        });
+    }
+
     [Test]
     public async Task ScannerForecastAndPulseHistory()
     {
@@ -334,6 +369,31 @@ public sealed class AnomalySymbiosisTest : GameTest
             Assert.That(SComp<AnomalyVesselComponent>(vessel).Anomaly, Is.EqualTo(patient));
             Server.System<ServerAnomalySystem>().EndAnomaly(patient);
             Assert.That(SComp<AnomalyVesselComponent>(vessel).Anomaly, Is.Null);
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task OrdinaryPulseDoesNotSpendSymbiosisReserve(bool trap)
+    {
+        var map = await CreateTestMap();
+        EntityUid target = default;
+        await Server.WaitAssertion(() =>
+        {
+            target = trap ? Patient() : SSpawnAtPosition("AnomalyElectricity", map.GridCoords);
+            if (trap)
+                SSpawnAtPosition("AnomalyTrapElectricity", map.GridCoords);
+        });
+        await RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<InnerBodyAnomalyComponent>(target), Is.EqualTo(trap));
+            Assert.That(SEntMan.HasComponent<SymbiosisComponent>(target), Is.False);
+            var component = SComp<AnomalyComponent>(target);
+            var before = component.Health;
+            Server.System<ServerAnomalySystem>().DoAnomalyPulse(target, component);
+            Assert.That(SEntMan.HasComponent<AnomalyPulsingComponent>(target));
+            Assert.That(component.Health, Is.EqualTo(before));
         });
     }
 

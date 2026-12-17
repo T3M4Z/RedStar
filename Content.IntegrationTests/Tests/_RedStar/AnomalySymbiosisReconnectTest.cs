@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
+using Content.Server.Anomaly;
 using Content.Server.Mind;
+using Content.Shared.Actions;
 using Content.Shared._RedStar.Anomaly;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -14,6 +17,15 @@ public sealed partial class MindTests
     [Test]
     public async Task AnomalySymbiosisReconnect()
     {
+        static void CheckActions(IEntityManager entities, EntityUid holder, int expected)
+        {
+            var ids = entities.System<SharedActionsSystem>().GetActions(holder)
+                .Select(action => entities.GetComponent<MetaDataComponent>(action.Owner).EntityPrototype?.ID)
+                .ToArray();
+            Assert.That(ids.Count(id => id == "ActionAnomalyPulse"), Is.EqualTo(expected));
+            Assert.That(ids.Count(id => id == "ActionDampenSymbiosis"), Is.EqualTo(expected));
+        }
+
         var pair = await SetupPair();
         var map = await CreateTestMap();
         var mind = GetMind(pair);
@@ -38,6 +50,13 @@ public sealed partial class MindTests
             Assert.That(session.AttachedEntity, Is.EqualTo(patient));
             Assert.That(SComp<SymbiosisComponent>(patient).DampenAction, Is.EqualTo(action));
             Assert.That(SEntMan.HasComponent<InnerBodyAnomalyComponent>(patient));
+            CheckActions(SEntMan, patient, 1);
         });
+        await Client.WaitAssertion(() => CheckActions(CEntMan, Client.Session!.AttachedEntity!.Value, 1));
+
+        await Server.WaitAssertion(() => Server.System<ServerAnomalySystem>().EndAnomaly(patient));
+        await pair.RunTicksSync(10);
+        await Server.WaitAssertion(() => CheckActions(SEntMan, patient, 0));
+        await Client.WaitAssertion(() => CheckActions(CEntMan, Client.Session!.AttachedEntity!.Value, 0));
     }
 }

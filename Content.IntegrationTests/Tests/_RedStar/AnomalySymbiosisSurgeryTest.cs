@@ -41,6 +41,18 @@ public sealed partial class SurgeryTest
             Assert.That(_hands.TryPickup(surgeon, core));
             Assert.That(_graph.TryPerformStep(head, surgeon, operation, 0));
         });
+        // Losing the required item during the six-second step must leave it usable for a retry.
+        await RunSeconds(1);
+        await Server.WaitAssertion(() => Assert.That(_hands.TryDrop(surgeon, core)));
+        await RunSeconds(6);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<SymbiosisComponent>(patient), Is.False);
+            Assert.That(SEntMan.HasComponent<AnomalyComponent>(patient), Is.False);
+            Assert.That(SComp<AnomalyCoreComponent>(core).IsDecayed, Is.False);
+            Assert.That(_hands.TryPickup(surgeon, core));
+            Assert.That(_graph.TryPerformStep(head, surgeon, operation, 0));
+        });
         await RunSeconds(7);
         await Server.WaitAssertion(() =>
         {
