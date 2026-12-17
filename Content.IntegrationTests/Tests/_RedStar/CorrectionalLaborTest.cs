@@ -96,7 +96,18 @@ public sealed class CorrectionalLaborTest : InteractionTest
             }
 
             Assert.That(reset, Does.Contain(loc.GetString("rs-labor-summary", ("balance", 0), ("trust", 0))));
+            var stranger = new Robust.Shared.Network.NetUserId(new Guid("00000000-0000-0000-0000-000000000021"));
+            Assert.That(labor.RunLab(stranger, admin, ["cleanup"]), Is.False);
+            Assert.That(labor.RunLab(stranger, admin, ["balance", "2"]), Is.False);
             var outsider = SEntMan.SpawnAttachedTo("Pen", origin);
+            var labs = SEntMan.EntityQueryEnumerator<PrisonTestComponent>();
+            Assert.That(labs.MoveNext(out _, out var lab), Is.True);
+            var testBody = lab!.Inmates[0].Body;
+            Assert.That(labor.RunLab(default, testBody, ["cleanup"]), Is.False);
+            Assert.That(HandSys.TryPickupAnyHand(testBody, outsider, animate: false), Is.True);
+            Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.False);
+            Assert.That(HandSys.IsHolding(testBody, outsider), Is.True);
+            Assert.That(HandSys.TryDrop(testBody, outsider), Is.True);
             var testItem = SEntMan.SpawnAttachedTo("Pen", origin);
             ledger.Accounts[first.Dna].LabItems!.Add(testItem);
             Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
