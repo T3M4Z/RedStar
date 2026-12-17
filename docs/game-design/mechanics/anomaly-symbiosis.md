@@ -2,7 +2,7 @@
 
 [Реестр](../README.md) · [Исходная концепция](../../development/gameplay-concepts/anomaly-symbiosis.md) · [Сценарий](../playtests/anomaly-symbiosis.md)
 
-17.12.2026 · [gameplay/anomaly-symbiosis, f38845d](https://github.com/T3M4Z/RedStar/tree/f38845d990f850ed6c8f9fdab98eef5406b5f275) · [Разница с master](https://github.com/T3M4Z/RedStar/compare/master...gameplay/anomaly-symbiosis)
+17.12.2026 · [gameplay/anomaly-symbiosis, 11188dcf](https://github.com/T3M4Z/RedStar/tree/11188dcf49daa4145a1815a0bea244b658ce17ca) · [Разница с master](https://github.com/T3M4Z/RedStar/compare/master...gameplay/anomaly-symbiosis)
 
 ## Задача и выбор
 
@@ -18,12 +18,22 @@
 
 ## Баланс и отличия от замысла
 
-По [описанию рабочей версии](https://github.com/T3M4Z/RedStar/blob/f38845d990f850ed6c8f9fdab98eef5406b5f275/docs/development/anomaly-symbiosis.md), при опасности 40–70% и нестабильности 25–50% расход за импульс снижается вдвое. Подавление стоит четверть запаса. Носитель выбирает между сохранением запаса и снижением риска для окружающих.
+По [описанию рабочей версии](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/docs/development/anomaly-symbiosis.md), при опасности 40–70% и нестабильности 25–50% расход за импульс снижается вдвое. Подавление стоит четверть запаса. Носитель выбирает между сохранением запаса и снижением риска для окружающих.
 
 Два способа начала опыта дают разные решения. Для первого не нужно добывать ядро, для второго не нужно исследовать индуктор. Инертный остаток исключает повторную имплантацию одного ресурса. Нулевая опасность сама по себе не заканчивает опыт. Исследование связи с артефактами остаётся идеей.
 
 ## Код и проверка
 
-[Жизненный цикл](https://github.com/T3M4Z/RedStar/blob/f38845d990f850ed6c8f9fdab98eef5406b5f275/Content.Server/_RedStar/Anomaly/InnerBodyAnomalySystem.Symbiosis.cs) · [Расход и состояние](https://github.com/T3M4Z/RedStar/blob/f38845d990f850ed6c8f9fdab98eef5406b5f275/Content.Shared/_RedStar/Anomaly/SymbiosisComponent.cs) · [Прототипы](https://github.com/T3M4Z/RedStar/blob/f38845d990f850ed6c8f9fdab98eef5406b5f275/Resources/Prototypes/_RedStar/Anomaly/symbiosis.yml) · [Руководство](https://github.com/T3M4Z/RedStar/blob/f38845d990f850ed6c8f9fdab98eef5406b5f275/Resources/ServerInfo/_RedStar/Guidebook/Science/AnomalySymbiosis.xml)
+[Жизненный цикл](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Content.Server/_RedStar/Anomaly/InnerBodyAnomalySystem.Symbiosis.cs) · [Расход и состояние](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Content.Shared/_RedStar/Anomaly/SymbiosisComponent.cs) · [Прототипы](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Resources/Prototypes/_RedStar/Anomaly/symbiosis.yml) · [Руководство](https://github.com/T3M4Z/RedStar/blob/11188dcf49daa4145a1815a0bea244b658ce17ca/Resources/ServerInfo/_RedStar/Guidebook/Science/AnomalySymbiosis.xml)
 
-В ветке есть интеграционные тесты жизненного цикла, хирургии и переподключения. На дату сверки PR не найден. Для рабочей ревизии и [отдельной ветки CI](https://github.com/T3M4Z/RedStar/tree/ci/anomaly-symbiosis) результаты запусков не обнаружены. Следующий шаг — проверить сборку и тесты по командам из описания рабочей версии, затем подготовить PR с результатами.
+[PR #4](https://github.com/T3M4Z/RedStar/pull/4) открыт. Статус — ожидает тестирования в игре.
+
+Сканер сохраняет номер и стоимость последнего импульса. Прогноз следующего меняется при выходе из резонанса. Если грозит коллапс, предупреждение о нём важнее прогноза расхода.
+
+Переподключение и смена карты сохраняют связь с исходным телом. Клон связь не получает. Обратной операции для извлечения активного ядра нет. Распад, смерть, удаление мозга или головы и коллапс возвращают одно инертное ядро исходного типа. Удаление тела не создаёт предмета. У обычной внешней аномалии коллапс по-прежнему даёт активное ядро.
+
+[Целевой CI №3](https://github.com/T3M4Z/RedStar/actions/runs/50006843255) прошёл. В DebugOpt сборка завершилась без ошибок, прошли все 22 целевые проверки и 421 модульный тест, один модульный тест пропущен. В двух дополнительных локальных опытах импульсы внешней электрической аномалии и носителя после срабатывания электрической ловушки не списали запас симбиоза.
+
+[Полный CI PR #4](https://github.com/T3M4Z/RedStar/actions/runs/50006840500) завершился с ошибками. Прошли 5 232 интеграционных теста, 7 упали, 2 пропущены. Те же семь проверок упали в [контрольном CI PR #1](https://github.com/T3M4Z/RedStar/actions/runs/50006355486) без симбиоза. На локальном master повторились PrototypesHaveKnownComponents, PreventIconSmoothCacheLeaks, загрузка карт Silly, Cluster и Awesome, а также UninitializedSaveTest. Седьмая проверка, DummyIconTest.Test, отдельно прошла на обеих версиях. В CI при создании иконки система травм удаляла орган и клиент не мог привязать его к карте. В PR #4 это был желудок, в контрольном запуске — сердце.
+
+Ручная проверка не проводилась. Осталось сравнить два способа начала опыта и проверить сигналы для каждого участника по [сценарию](../playtests/anomaly-symbiosis.md).

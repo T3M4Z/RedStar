@@ -9,7 +9,7 @@
 | Механика | Статус | Где находится код | Что дальше |
 | --- | --- | --- | --- |
 | [Исправительные работы](mechanics/correctional-labor.md) | Ожидает тестирования | [PR #2](https://github.com/T3M4Z/RedStar/pull/2), открыт | [Проверить наряд без СБ и повторную выдачу](playtests/correctional-labor.md) |
-| [Симбиоз аномалий](mechanics/anomaly-symbiosis.md) | В разработке | [Ветка](https://github.com/T3M4Z/RedStar/tree/gameplay/anomaly-symbiosis), PR не найден | Подтвердить сборку и результаты тестов, подготовить PR |
+| [Симбиоз аномалий](mechanics/anomaly-symbiosis.md) | Ожидает тестирования | [PR #4](https://github.com/T3M4Z/RedStar/pull/4), открыт | [Сравнить индуктор и имплантацию с участием медика](playtests/anomaly-symbiosis.md) |
 | [Пчеловодство](mechanics/beekeeping.md) | В разработке | [Ветка stable](https://github.com/T3M4Z/RedStar/tree/beekeeping/stable), отдельное направление | Сверить варианты веток перед интеграцией |
 
 Статус относится к описанному объёму механики. Наличие кода в ветке, попадание в `master`, публикация на сервере и результаты игры фиксируются отдельно. Приоритет и разрешение на автономную разработку задаёт [утверждённая очередь](../development/gameplay-queue.md).
