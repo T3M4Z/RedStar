@@ -62,6 +62,14 @@ public sealed partial class ServerAnomalyScannerSystem : AnomalyScannerSystem
             nextPulse = anomalyComponent.NextPulseTime;
 
         var state = new AnomalyScannerUserInterfaceState(_serverAnomaly.GetScannerMessage(component), nextPulse);
+        // RS14-start
+        if (component.ScannedAnomaly is { } target && anomalyComponent != null)
+        {
+            state.Gauges = _serverAnomaly.GetSymbiosisGauges(target, component);
+            if (HasComp<SymbiosisComponent>(target) && HasComp<AnomalySupercriticalComponent>(target))
+                state.NextPulseTime = null;
+        }
+        // RS14-end
         UI.SetUiState(uid, AnomalyScannerUiKey.Key, state);
     }
 

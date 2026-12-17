@@ -33,6 +33,7 @@ public sealed class AnomalyScannerBoundUserInterface(EntityUid owner, Enum uiKey
 
         _menu.LastMessage = msg.Message;
         _menu.NextPulseTime = msg.NextPulseTime;
+        _menu.SetGauges(msg.Gauges); // RS14
         _menu.UpdateMenu();
     }
 }

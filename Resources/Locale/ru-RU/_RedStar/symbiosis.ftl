@@ -30,3 +30,6 @@ symbiosis-dampened = Вы направляете часть запаса на п
 symbiosis-vessel-refused = Для подключения к сосуду требуется активный имплантат.
 symbiosis-host-reserve = Осталось { $reserve }% запаса.
 symbiosis-host-collapse = Ваша аномалия вышла из-под контроля! Начался коллапс.
+symbiosis-meter-reserve = Запас
+symbiosis-meter-severity = Опасность
+symbiosis-meter-instability = Нестабильность

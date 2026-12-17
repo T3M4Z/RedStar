@@ -104,12 +104,24 @@ public sealed class AnomalyScannerUserInterfaceState : BoundUserInterfaceState
 
     public TimeSpan? NextPulseTime;
 
+    public SymbiosisGauges? Gauges; // RS14
+
     public AnomalyScannerUserInterfaceState(FormattedMessage message, TimeSpan? nextPulseTime)
     {
         Message = message;
         NextPulseTime = nextPulseTime;
     }
 }
+
+// RS14-start
+[Serializable, NetSerializable]
+public sealed class SymbiosisGauges(float reserve, float severity, float instability)
+{
+    public readonly float Reserve = reserve;
+    public readonly float Severity = severity;
+    public readonly float Instability = instability;
+}
+// RS14-end
 
 [Serializable, NetSerializable]
 public enum AnomalyGeneratorUiKey : byte
