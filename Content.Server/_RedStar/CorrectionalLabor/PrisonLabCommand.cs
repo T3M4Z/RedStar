@@ -22,7 +22,7 @@ namespace Content.Server._RedStar.CorrectionalLabor;
 [AdminCommand(AdminFlags.Debug | AdminFlags.Fun)]
 public sealed partial class PrisonLabCommand : IConsoleCommand
 {
-    [Dependency] private readonly IEntityManager _entities = default!;
+    [Dependency] private IEntityManager _entities = default!;
 
     public string Command => "prisonlab";
     public string Description => Loc.GetString("cmd-prisonlab-desc");
