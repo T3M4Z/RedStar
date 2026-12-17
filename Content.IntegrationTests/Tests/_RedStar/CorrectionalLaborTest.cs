@@ -48,19 +48,32 @@ public sealed class CorrectionalLaborTest : InteractionTest
             SEntMan.EnsureComponent<StationMemberComponent>(grid).Station = station;
             var admin = SEntMan.SpawnAttachedTo("InteractionTestMob", origin);
             var labor = SEntMan.System<CorrectionalLaborSystem>();
+            var loc = Server.ResolveDependency<ILocalizationManager>();
+            Assert.That(labor.RunLab(default, admin, ["status"], out var missing), Is.False);
+            Assert.That(missing, Is.Null);
             Assert.That(labor.RunLab(default, admin, ["setup"]), Is.True);
             Assert.That(labor.RunLab(default, admin, ["setup"]), Is.False);
             var ledger = SEntMan.GetComponent<CorrectionalLaborLedgerComponent>(station);
             var first = ledger.Orders.Values.Single();
             Assert.That(labor.RunLab(default, admin, ["balance", "4"]), Is.False);
             Assert.That(labor.RunLab(default, admin, ["balance", "3"]), Is.True);
+            var revision = first.Revision;
+            var summary = loc.GetString("rs-labor-summary", ("balance", 3), ("trust", 0));
+            Assert.That(labor.RunLab(default, admin, ["status"], out var active), Is.True);
+            Assert.That(active, Does.Contain(summary));
+            Assert.That(active, Does.Contain(loc.GetString("rs-labor-free")));
+            Assert.That(first.Revision, Is.EqualTo(revision));
             Assert.That(first.Account.Balance, Is.EqualTo(3));
             Assert.That(labor.RunLab(default, admin, ["release"]), Is.True);
+            Assert.That(labor.RunLab(default, admin, ["status"], out var inactive), Is.True);
+            Assert.That(inactive, Is.EqualTo(summary + "\n" + loc.GetString("rs-labor-lab-inactive")));
             Assert.That(ledger.Orders, Is.Empty);
             Assert.That(labor.RunLab(default, admin, ["detain"]), Is.True);
             Assert.That(ledger.Orders.Values.Single().Account, Is.SameAs(first.Account));
             Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
             Assert.That(ledger.Orders.Values.Single().Account.Balance, Is.Zero);
+            Assert.That(labor.RunLab(default, admin, ["status"], out var reset), Is.True);
+            Assert.That(reset, Does.Contain(loc.GetString("rs-labor-summary", ("balance", 0), ("trust", 0))));
         });
     }
 
