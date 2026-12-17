@@ -22,9 +22,13 @@ public sealed partial class CorrectionalLaborSystem
             {
                 account.Balance -= cost;
                 order.Revision++;
-                SpawnAtPosition(product, Transform(device).Coordinates);
+                var item = SpawnAtPosition(product, Transform(device).Coordinates);
+                account.LabItems?.Add(item);
                 if (extra is { } second)
-                    SpawnAtPosition(second, Transform(device).Coordinates);
+                {
+                    var accessory = SpawnAtPosition(second, Transform(device).Coordinates);
+                    account.LabItems?.Add(accessory);
+                }
 
                 ShowBalance(user, account);
             }

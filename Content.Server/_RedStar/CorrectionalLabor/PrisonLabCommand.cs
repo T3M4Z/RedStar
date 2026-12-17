@@ -48,13 +48,18 @@ public sealed partial class PrisonTestComponent : Component
 {
     public NetUserId OwnerId;
     public EntityUid Original;
+    public readonly HashSet<EntityUid> Roots = new();
+    public readonly HashSet<EntityUid> InitialChildren = new();
     public readonly List<PrisonTestInmate> Inmates = new();
     public int Selected;
     public EntityUid Guard;
     public EntityUid Janitor;
 }
 
-public sealed record PrisonTestInmate(EntityUid Body, StationRecordKey Key, string Dna);
+public sealed record PrisonTestInmate(EntityUid Body, StationRecordKey Key, string Dna)
+{
+    public readonly HashSet<EntityUid> Items = new();
+}
 
 public sealed partial class CorrectionalLaborSystem
 {
@@ -74,10 +79,12 @@ public sealed partial class CorrectionalLaborSystem
 
         PrisonTestComponent? lab = null;
         var labs = EntityQueryEnumerator<PrisonTestComponent>();
-        while (labs.MoveNext(out _, out var current))
+        EntityUid controller = default;
+        while (labs.MoveNext(out var uid, out var current))
         {
-            if (current.OwnerId == owner)
+            if (current.OwnerId == owner && !EntityManager.IsQueuedForDeletion(uid))
             {
+                controller = uid;
                 lab = current;
                 break;
             }
@@ -149,11 +156,26 @@ public sealed partial class CorrectionalLaborSystem
             case "release":
                 return _security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null);
             case "detain":
-                return _security.TryChangeStatus(inmate.Key, SecurityStatus.Detained, null);
+                return DetainLab(inmate);
+            case "cleanup":
+                // Require a separate return step so an interrupted transfer cannot delete the owner.
+                if (body != lab.Original || !CleanupLab(controller, lab, ledger))
+                    return false;
+
+                report = Loc.GetString("rs-labor-lab-clean");
+                return true;
             case "reset":
-                _security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null);
+                if (!SafeLabTree(inmate.Items, new HashSet<EntityUid>()) ||
+                    !OwnsTestRecord(inmate, ledger))
+                    return false;
+
+                if (ledger.Orders.ContainsKey(inmate.Key.Id) &&
+                    !_security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null))
+                    return false;
+
+                RemoveLabItems(inmate.Items);
                 ledger.Accounts.Remove(inmate.Dna);
-                return _security.TryChangeStatus(inmate.Key, SecurityStatus.Detained, null);
+                return DetainLab(inmate);
             case "balance" when args.Length == 2 && int.TryParse(args[1], out var value) &&
                                      value is >= 0 and <= 3 && ledger.Orders.TryGetValue(inmate.Key.Id, out var order):
                 order.Account.Balance = value;
@@ -185,6 +207,14 @@ public sealed partial class CorrectionalLaborSystem
             }
         }
 
+        var lab = EnsureComp<PrisonTestComponent>(SpawnAtPosition(null, center));
+        EntityUid Place(string prototype, int x, int y)
+        {
+            var entity = SpawnAtPosition(prototype, At(x, y));
+            lab.Roots.Add(entity);
+            return entity;
+        }
+
         // Open south side for the escort. No map files or round-start station templates are changed.
         for (var x = -2; x <= 2; x++)
         for (var y = -2; y <= 2; y++)
@@ -202,20 +232,19 @@ public sealed partial class CorrectionalLaborSystem
                 (1, -2) => "RS14PrisonStaff",
                 _ => "Grille",
             };
-            SpawnAtPosition(prototype, At(x, y));
+            Place(prototype, x, y);
         }
 
-        SpawnAtPosition("DrinkWaterBottleFull", At(-1, 0));
-        SpawnAtPosition("RS14PrisonRamen", At(-1, 0));
-        SpawnAtPosition("FoodPacketChipsTrash", At(1, 1));
-        SpawnAtPosition("FoodPacketChocolateTrash", At(1, 1));
-        var lab = EnsureComp<PrisonTestComponent>(SpawnAtPosition(null, center));
+        Place("DrinkWaterBottleFull", -1, 0);
+        Place("RS14PrisonRamen", -1, 0);
+        Place("FoodPacketChipsTrash", 1, 1);
+        Place("FoodPacketChocolateTrash", 1, 1);
         lab.OwnerId = owner;
         lab.Original = body;
         if (mode is "full" or "legacy")
         {
-            lab.Janitor = SpawnAtPosition("MobHuman", At(-1, -1));
-            lab.Guard = SpawnAtPosition("MobHuman", At(1, -1));
+            lab.Janitor = Place("MobHuman", -1, -1);
+            lab.Guard = Place("MobHuman", 1, -1);
             EnsureComp<AccessComponent>(lab.Janitor);
             EnsureComp<AccessComponent>(lab.Guard);
             _tags.TrySetTags(lab.Janitor, ["Janitor"]);
@@ -224,7 +253,7 @@ public sealed partial class CorrectionalLaborSystem
 
         for (var i = 0; i < (mode is "single" or "legacy" ? 1 : 2); i++)
         {
-            var worker = SpawnAtPosition("MobHuman", At(i, 1));
+            var worker = Place("MobHuman", i, 1);
             var id = "PrisonTest-" + GetNetEntity(worker);
             var dna = EnsureComp<DnaComponent>(worker);
             dna.DNA = id;
@@ -232,11 +261,111 @@ public sealed partial class CorrectionalLaborSystem
             var key = _records.AddRecordEntry<GeneralStationRecord>(station,
                 new GeneralStationRecord { Name = id, DNA = id, JobPrototype = "Passenger" });
             _records.AddRecordEntry(key, new CriminalRecord());
-            lab.Inmates.Add(new PrisonTestInmate(worker, key, id));
-            if (!_security.TryChangeStatus(key, SecurityStatus.Detained, null))
+            var inmate = new PrisonTestInmate(worker, key, id);
+            lab.Inmates.Add(inmate);
+            if (!DetainLab(inmate))
                 return false;
         }
 
+        // Remember the original body parts and internal entities, never later inventory.
+        foreach (var child in LabChildren(lab.Roots))
+            lab.InitialChildren.Add(child);
+        return true;
+    }
+
+    private bool DetainLab(PrisonTestInmate inmate)
+    {
+        if (!_security.TryChangeStatus(inmate.Key, SecurityStatus.Detained, null) ||
+            !TryComp<CorrectionalLaborLedgerComponent>(inmate.Key.OriginStation, out var ledger) ||
+            !ledger.Accounts.TryGetValue(inmate.Dna, out var account))
+            return false;
+
+        account.LabItems = inmate.Items;
+        return true;
+    }
+
+    private bool OwnsTestRecord(PrisonTestInmate inmate, CorrectionalLaborLedgerComponent ledger)
+    {
+        return _records.TryGetRecord<GeneralStationRecord>(inmate.Key, out var record) &&
+               record.DNA == inmate.Dna && ledger.Accounts.TryGetValue(inmate.Dna, out var account) &&
+               account.LabItems == inmate.Items;
+    }
+
+    private HashSet<EntityUid> LabChildren(HashSet<EntityUid> roots)
+    {
+        // Sandbox command only. Include paused entities and nested inventory.
+        var children = new HashSet<EntityUid>();
+        var query = AllEntityQuery<TransformComponent>();
+        while (query.MoveNext(out var uid, out var xform))
+        {
+            var parent = xform.ParentUid;
+            while (parent.IsValid())
+            {
+                if (roots.Contains(parent))
+                {
+                    children.Add(uid);
+                    break;
+                }
+
+                parent = Transform(parent).ParentUid;
+            }
+        }
+
+        return children;
+    }
+
+    private bool SafeLabTree(HashSet<EntityUid> roots, HashSet<EntityUid> allowed)
+    {
+        var minds = EntityManager.System<MindSystem>();
+        foreach (var child in LabChildren(roots))
+        {
+            if (!allowed.Contains(child) || HasComp<ActorComponent>(child) || minds.TryGetMind(child, out _, out _))
+                return false;
+        }
+
+        foreach (var entity in roots)
+        {
+            if (!TerminatingOrDeleted(entity) &&
+                (HasComp<ActorComponent>(entity) || minds.TryGetMind(entity, out _, out _)))
+                return false;
+        }
+
+        return true;
+    }
+
+    private void RemoveLabItems(HashSet<EntityUid> items)
+    {
+        foreach (var uid in items)
+        {
+            if (!TerminatingOrDeleted(uid))
+                QueueDel(uid);
+        }
+
+        items.Clear();
+    }
+
+    private bool CleanupLab(EntityUid controller, PrisonTestComponent lab, CorrectionalLaborLedgerComponent ledger)
+    {
+        if (!SafeLabTree(lab.Roots, lab.InitialChildren))
+            return false;
+
+        foreach (var inmate in lab.Inmates)
+        {
+            if (!OwnsTestRecord(inmate, ledger) || !SafeLabTree(inmate.Items, new HashSet<EntityUid>()))
+                return false;
+        }
+
+        foreach (var inmate in lab.Inmates)
+        {
+            if (!_records.RemoveRecord(inmate.Key))
+                return false;
+
+            ledger.Accounts.Remove(inmate.Dna);
+            RemoveLabItems(inmate.Items);
+        }
+
+        RemoveLabItems(lab.Roots);
+        QueueDel(controller);
         return true;
     }
 }
