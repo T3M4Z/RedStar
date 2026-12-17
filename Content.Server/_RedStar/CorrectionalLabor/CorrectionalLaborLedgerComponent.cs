@@ -6,16 +6,39 @@ namespace Content.Server._RedStar.CorrectionalLabor;
 [RegisterComponent]
 public sealed partial class CorrectionalLaborLedgerComponent : Component
 {
-    [DataField]
-    public HashSet<uint> Completed = new();
-    // Only the station that issued the paperwork can credit it.
+    // Only the active detention owns papers and staff commitments.
     public readonly Dictionary<uint, CorrectionalLaborOrder> Orders = new();
+    public readonly Dictionary<string, PrisonAccount> Accounts = new();
 }
 
-public sealed class CorrectionalLaborOrder
+public sealed class PrisonAccount
 {
+    public int Balance;
+    public bool Filed;
+    public bool Recycled;
+    public bool Cheated;
+    public bool ContractCompleted;
+
+    public int Trust => Cheated ? 0 : (Filed ? 1 : 0) + (Recycled ? 1 : 0);
+}
+
+public sealed class CorrectionalLaborOrder(string dna, PrisonAccount account)
+{
+    public readonly string Dna = dna;
+    public readonly PrisonAccount Account = account;
     public EntityUid Worker;
     public TimeSpan ReissueAt;
     public readonly List<(EntityUid Request, EntityUid Receipt)> Pairs = new();
-    public bool Ready;
+    public EntityUid Sponsor;
+    public EntityUid Escort;
+    public bool ReviewRequested;
+    public bool Accepted;
+    public int Revision;
+
+    public void CancelContract()
+    {
+        Sponsor = default;
+        Escort = default;
+        Accepted = false;
+    }
 }

@@ -2,7 +2,7 @@
   parent: BaseStructure
   id: RS14CorrectionalLaborStation
   name: brig recycling station
-  description: Hold one salty snack bag (chips, Boritos or Cheesie) and one sweet wrapper (chocolate, energy bar or C&Ds). Right-click to choose a reward. One set per detainee per shift.
+  description: Right-click to recycle two wrappers. Shares the solo cleanup limit.
   components:
   - type: Sprite
     sprite: Structures/Machines/VendingMachines/snack.rsi

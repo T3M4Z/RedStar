@@ -40,29 +40,28 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
         var user = args.User;
         args.Verbs.Add(new InteractionVerb
         {
-            Text = Loc.GetString("rs-labor-chocolate"),
-            Act = () => Submit(uid, user, "FoodSnackChocolate"),
-        });
-        args.Verbs.Add(new InteractionVerb
-        {
-            Text = Loc.GetString("rs-labor-raisins"),
-            Act = () => Submit(uid, user, "FoodSnackRaisins"),
+            Text = Loc.GetString("rs-labor-recycle"),
+            Act = () =>
+            {
+                if (!TerminatingOrDeleted(uid) && Transform(uid).Anchored &&
+                    _interaction.InRangeUnobstructed(user, uid) &&
+                    TryGetDetaineeRecord(uid, user, out var key) &&
+                    TryComp<CorrectionalLaborLedgerComponent>(key.OriginStation, out var ledger) &&
+                    ledger.Orders.TryGetValue(key.Id, out var order) &&
+                    MatchesWorker(user, order))
+                    Recycle(user, order, false);
+                else
+                    _popup.PopupEntity(Loc.GetString("rs-labor-denied"), user, user);
+            },
         });
     }
 
-    private void Submit(EntityUid site, EntityUid user, EntProtoId reward)
+    private void Recycle(EntityUid user, CorrectionalLaborOrder order, bool supervised)
     {
-        if (!TryGetDetaineeRecord(site, user, out var key))
+        var account = order.Account;
+        if (account.Recycled)
         {
-            _popup.PopupEntity(Loc.GetString("rs-labor-denied"), site, user);
-            return;
-        }
-
-        // All work sites on the station share one allowance per crew record.
-        var ledger = EnsureComp<CorrectionalLaborLedgerComponent>(key.OriginStation);
-        if (ledger.Completed.Contains(key.Id))
-        {
-            _popup.PopupEntity(Loc.GetString("rs-labor-complete"), site, user);
+            _popup.PopupEntity(Loc.GetString("rs-labor-complete"), user, user);
             return;
         }
 
@@ -90,19 +89,14 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
             return;
         }
 
-        if (!ledger.Completed.Add(key.Id))
-            return;
-
+        account.Recycled = true;
+        account.ContractCompleted = supervised;
+        account.Balance++;
+        order.CancelContract();
+        order.Revision++;
         QueueDel(bag);
         QueueDel(wrapper);
-        CloseOrder(ledger, key.Id);
-        GiveReward(user, reward);
-    }
-
-    private void GiveReward(EntityUid user, EntProtoId reward)
-    {
-        SpawnAtPosition(reward, Transform(user).Coordinates);
-        _popup.PopupEntity(Loc.GetString("rs-labor-success"), user, user);
+        ShowBalance(user, account);
     }
 
     /// <summary>

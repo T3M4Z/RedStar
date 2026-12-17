@@ -29,12 +29,24 @@ public sealed partial class CorrectionalLaborSystem
         }
 
         var ledger = EnsureComp<CorrectionalLaborLedgerComponent>(ev.Station);
-        if (ledger.Completed.Contains(key.Id) || !ledger.Orders.TryAdd(key.Id, new CorrectionalLaborOrder()))
-            return;
-
         if (!_records.TryGetRecord<GeneralStationRecord>(key, out var record) || string.IsNullOrWhiteSpace(record.DNA))
+        {
+            CloseOrder(ledger, key.Id);
             return;
+        }
 
+        if (ledger.Orders.TryGetValue(key.Id, out var previous))
+        {
+            if (previous.Dna == record.DNA)
+                return;
+
+            CloseOrder(ledger, key.Id);
+        }
+
+        if (!ledger.Accounts.TryGetValue(record.DNA, out var account))
+            ledger.Accounts.Add(record.DNA, account = new PrisonAccount());
+
+        ledger.Orders.Add(key.Id, new CorrectionalLaborOrder(record.DNA, account));
         var query = EntityQueryEnumerator<DnaComponent>();
         while (query.MoveNext(out var user, out var dna))
         {
@@ -68,20 +80,23 @@ public sealed partial class CorrectionalLaborSystem
         order.Pairs.Clear();
     }
 
+    private bool MatchesWorker(EntityUid user, CorrectionalLaborOrder order)
+    {
+        return TryComp<DnaComponent>(user, out var dna) && dna.DNA == order.Dna &&
+               (!order.Worker.IsValid() || order.Worker == user || TerminatingOrDeleted(order.Worker));
+    }
+
     private void AddPersonalVerbs(EntityUid user, DnaComponent dna, GetVerbsEvent<InteractionVerb> args)
     {
-        if (args.User != user || !args.CanAccess || !args.CanInteract || !args.CanComplexInteract ||
-            args.Hands == null || _station.GetOwningStation(user) is not { } station ||
+        if (!args.CanAccess || !args.CanInteract || !args.CanComplexInteract || args.Hands == null ||
+            _station.GetOwningStation(user) is not { } station ||
             !TryComp<CorrectionalLaborLedgerComponent>(station, out var ledger) ||
             ledger.Orders.Count == 0 || !TryGetDetaineeRecord(user, user, out var key) ||
-            !ledger.Orders.TryGetValue(key.Id, out var order))
+            !ledger.Orders.TryGetValue(key.Id, out var order) || !MatchesWorker(user, order))
             return;
 
-        if (order.Worker.IsValid() && order.Worker != user && !TerminatingOrDeleted(order.Worker))
-            return;
-
-        // The server rebuilds the menu when executing a verb. Also validate captured
-        // orders so a previous detention cannot pay out after release and re-arrest.
+        var actor = args.User;
+        var revision = order.Revision;
         void Add(string label, Action action)
         {
             args.Verbs.Add(new InteractionVerb
@@ -89,34 +104,37 @@ public sealed partial class CorrectionalLaborSystem
                 Text = Loc.GetString(label),
                 Act = () =>
                 {
-                    if (TryGetDetaineeRecord(user, user, out var current) && current.Equals(key) &&
-                        ledger.Orders.TryGetValue(key.Id, out var active) && active == order &&
-                        !ledger.Completed.Contains(key.Id))
-                        action();
+                    if (order.Revision != revision || !TryGetDetaineeRecord(actor, user, out var current) ||
+                        !current.Equals(key) || !ledger.Orders.TryGetValue(key.Id, out var active) ||
+                        active != order || !MatchesWorker(user, order))
+                        return;
+
+                    action();
                 },
             });
         }
 
-        void Redeem(EntProtoId reward)
+        if (actor != user)
         {
-            if (order.Worker != user || !order.Ready || !ledger.Completed.Add(key.Id))
-                return;
-
-            CloseOrder(ledger, key.Id);
-            GiveReward(user, reward);
-        }
-
-        if (order.Ready && order.Worker == user)
-        {
-            Add("rs-labor-pay-chocolate", () => Redeem("FoodSnackChocolate"));
-            Add("rs-labor-pay-raisins", () => Redeem("FoodSnackRaisins"));
+            AddStaffVerbs(actor, user, order, Add);
             return;
         }
 
-        if (order.Pairs.Count > 0 && order.Worker == user)
-            Add("rs-labor-file", () => FilePair(user, order));
+        var account = order.Account;
+        Add("rs-labor-balance", () => ShowBalance(user, account));
+        if (!account.Filed)
+        {
+            if (order.Pairs.Count > 0 && order.Worker == user)
+                Add("rs-labor-file", () => FilePair(user, order));
 
-        Add(order.Worker.IsValid() ? "rs-labor-reissue" : "rs-labor-start", () => Issue(user, order));
+            Add(order.Worker.IsValid() ? "rs-labor-reissue" : "rs-labor-start", () => Issue(user, order));
+        }
+
+        if (!account.Recycled)
+            Add("rs-labor-recycle", () => Recycle(user, order, false));
+
+        AddShop(user, order, Add);
+        AddContract(user, order, Add);
     }
 
     private void Issue(EntityUid user, CorrectionalLaborOrder order)
@@ -129,7 +147,7 @@ public sealed partial class CorrectionalLaborSystem
 
         ClearPapers(order);
         order.Worker = user;
-        order.Ready = false;
+        order.Revision++;
         order.ReissueAt = _timing.CurTime + TimeSpan.FromSeconds(60);
         var coords = Transform(user).Coordinates;
         var first = _random.Next(Paperwork.Length);
@@ -147,7 +165,7 @@ public sealed partial class CorrectionalLaborSystem
 
     private void FilePair(EntityUid user, CorrectionalLaborOrder order)
     {
-        if (order.Worker != user || order.Ready)
+        if (order.Worker != user || order.Account.Filed)
             return;
 
         for (var i = 0; i < order.Pairs.Count; i++)
@@ -159,8 +177,16 @@ public sealed partial class CorrectionalLaborSystem
             order.Pairs.RemoveAt(i);
             QueueDel(request);
             QueueDel(receipt);
-            order.Ready = order.Pairs.Count == 0;
-            _popup.PopupEntity(Loc.GetString(order.Ready ? "rs-labor-ready" : "rs-labor-one"), user, user);
+            order.Revision++;
+            if (order.Pairs.Count > 0)
+                _popup.PopupEntity(Loc.GetString("rs-labor-one"), user, user);
+            else
+            {
+                order.Account.Filed = true;
+                order.Account.Balance += 2;
+                ShowBalance(user, order.Account);
+            }
+
             return;
         }
 
