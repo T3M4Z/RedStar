@@ -131,8 +131,7 @@ public sealed partial class CorrectionalLaborSystem
         }
 
         var station = inmate.Key.OriginStation;
-        if (!_records.TryGetRecord<GeneralStationRecord>(inmate.Key, out var record) || record.DNA != inmate.Dna ||
-            !TryComp<CorrectionalLaborLedgerComponent>(station, out var ledger))
+        if (!TryComp<CorrectionalLaborLedgerComponent>(station, out var ledger) || !OwnsTestRecord(inmate, ledger))
             return false;
 
         switch (args[0])
@@ -165,8 +164,7 @@ public sealed partial class CorrectionalLaborSystem
                 report = Loc.GetString("rs-labor-lab-clean");
                 return true;
             case "reset":
-                if (!SafeLabTree(inmate.Items, new HashSet<EntityUid>()) ||
-                    !OwnsTestRecord(inmate, ledger))
+                if (!SafeLabTree(inmate.Items, new HashSet<EntityUid>()))
                     return false;
 
                 if (ledger.Orders.ContainsKey(inmate.Key.Id) &&
@@ -299,6 +297,9 @@ public sealed partial class CorrectionalLaborSystem
     {
         // Sandbox command only. Include paused entities and nested inventory.
         var children = new HashSet<EntityUid>();
+        if (roots.Count == 0)
+            return children;
+
         var query = AllEntityQuery<TransformComponent>();
         while (query.MoveNext(out var uid, out var xform))
         {
