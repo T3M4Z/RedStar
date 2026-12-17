@@ -241,9 +241,29 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
                 ("instability", MathF.Round(anomalyComp.Stability * 100, 1)),
                 ("pulses", MathF.Ceiling(anomalyComp.Health / link.BaseCost))));
             msg.PushNewline();
-            msg.AddText(Loc.GetString(SymbiosisComponent.InResonance(anomalyComp.Severity, anomalyComp.Stability)
-                ? "symbiosis-aligned"
-                : "symbiosis-tune"));
+            if (link.PulseCount > 0)
+            {
+                msg.AddText(Loc.GetString("symbiosis-previous", ("number", link.PulseCount),
+                    ("cost", link.LastCost * 100)));
+                msg.PushNewline();
+            }
+
+            var aligned = SymbiosisComponent.InResonance(anomalyComp.Severity, anomalyComp.Stability);
+            var cost = link.PulseCost(aligned);
+            if (HasComp<AnomalySupercriticalComponent>(anomaly))
+                msg.AddText(Loc.GetString("symbiosis-collapsing"));
+            else if (anomalyComp.Stability > anomalyComp.GrowthThreshold &&
+                     anomalyComp.Severity + GetSeverityIncreaseFromGrowth(anomalyComp) >= 1f)
+                msg.AddText(Loc.GetString("symbiosis-collapse-risk"));
+            else
+            {
+                msg.AddText(Loc.GetString(aligned ? "symbiosis-aligned" : "symbiosis-tune", ("cost", cost * 100)));
+                if (anomalyComp.Health <= cost)
+                {
+                    msg.PushNewline();
+                    msg.AddText(Loc.GetString("symbiosis-final"));
+                }
+            }
             msg.PushNewline();
         }
         // RS14-end
