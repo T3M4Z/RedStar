@@ -33,7 +33,7 @@
 
 | Механика | Статус | Где находится код | Что дальше |
 | --- | --- | --- | --- |
-| [Бриг](prison/README.md) | В разработке | [PR #2](https://github.com/T3M4Z/RedStar/pull/2) | [Этапы V0.7–V1.0](prison/README.md) |
+| [Бриг](prison/README.md) | В разработке | [PR #2](https://github.com/T3M4Z/RedStar/pull/2) | [Соло V1.0 и дальнейшие этапы](prison/README.md) |
 | [Симбиоз аномалий](mechanics/anomaly-symbiosis.md) | Ожидает тестирования | [PR #4](https://github.com/T3M4Z/RedStar/pull/4), открыт | [Сравнить индуктор и имплантацию с участием медика](playtests/anomaly-symbiosis.md) |
 | [Пчеловодство](mechanics/beekeeping.md) | В разработке | [Ветка stable](https://github.com/T3M4Z/RedStar/tree/beekeeping/stable), отдельное направление | Сверить варианты веток перед интеграцией |
 

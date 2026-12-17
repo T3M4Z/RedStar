@@ -25,9 +25,11 @@
 
 ## BRIG
 
-[Эпик #5](https://github.com/T3M4Z/RedStar/issues/5) · [Дорожная карта V0.1–1.0](prison/README.md) · In Progress · P1 · XL · [PR #2](https://github.com/T3M4Z/RedStar/pull/2)
+[Эпик #5](https://github.com/T3M4Z/RedStar/issues/5) · [Этапы и зависимости брига](prison/README.md) · In Progress · P1 · XL · [PR #2](https://github.com/T3M4Z/RedStar/pull/2)
 
 [#41](https://github.com/T3M4Z/RedStar/issues/41) · [#42](https://github.com/T3M4Z/RedStar/issues/42) устройства → [#43](https://github.com/T3M4Z/RedStar/issues/43) доверие → [#44](https://github.com/T3M4Z/RedStar/issues/44) стенд → [#45](https://github.com/T3M4Z/RedStar/issues/45) приёмка.
+
+Сейчас — соло на 69b9bf3. После проверки основы — учёт [#48](https://github.com/T3M4Z/RedStar/issues/48) и полезный результат [#49](https://github.com/T3M4Z/RedStar/issues/49). Планировка [#50](https://github.com/T3M4Z/RedStar/issues/50) и эксперимент [#51](https://github.com/T3M4Z/RedStar/issues/51) зависят от малой игры.
 
 ## SYM
 
