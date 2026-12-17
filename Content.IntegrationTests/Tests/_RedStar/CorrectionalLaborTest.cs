@@ -8,6 +8,7 @@ using Content.Server.CriminalRecords.Systems;
 using Content.Server.Verbs;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.CriminalRecords;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.Components;
@@ -63,6 +64,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
         });
     }
 
+    [TestCase("ramen")]
     [TestCase("shop")]
     [TestCase("dice")]
     [TestCase("contract")]
@@ -99,6 +101,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var shop = Place("RS14PrisonShop");
             var staff = Place("RS14PrisonStaff");
             var recycler = Place("RS14CorrectionalLaborStation");
+            var heater = Place("RS14PrisonHeater");
 
             PrisonPage Open(EntityUid device, EntityUid actor)
             {
@@ -112,6 +115,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 var device = label switch
                 {
                     "rs-labor-start" or "rs-labor-reissue" or "rs-labor-file" => desk,
+                    "rs-labor-heat" => heater,
                     "rs-labor-contract" or "rs-labor-escort" or "rs-labor-confirm" => staff,
                     "rs-labor-recycle" or "rs-labor-deliver" => recycler,
                     "rs-labor-request" or "rs-labor-accept" or "rs-labor-cancel" => terminal,
@@ -177,6 +181,21 @@ public sealed class CorrectionalLaborTest : InteractionTest
             SEntMan.DeleteEntity(second.Receipt);
 
             var stalePurchase = GetAction("rs-labor-raisins");
+            if (route == "ramen")
+            {
+                GetAction("rs-labor-ramen")();
+                Assert.That(account.Balance, Is.Zero);
+                var cup = Place("RS14PrisonRamen");
+                Pick(cup);
+                var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+                Assert.That(solutions.TryGetSolution(cup, "food", out var entity, out var contents), Is.True);
+                Assert.That(solutions.TryAddReagent(entity!.Value, "Water", 8), Is.True);
+                GetAction("rs-labor-heat")();
+                Assert.That(contents!.GetTotalPrototypeQuantity("HotRamen") > 0, Is.True);
+                Assert.That(contents.GetTotalPrototypeQuantity("DryRamen") == 0, Is.True);
+                return;
+            }
+
             if (route == "dice")
             {
                 GetAction("rs-labor-die")();

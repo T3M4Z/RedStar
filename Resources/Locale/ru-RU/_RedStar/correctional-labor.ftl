@@ -75,3 +75,5 @@ cmd-prisonlab-desc = Подготовить тестовый бриг в пес�
 cmd-prisonlab-help = prisonlab setup | worker | janitor | guard | back | release | detain | balance 0–3 | reset
 rs-labor-sandbox = Требуются песочница, управление персонажем и свободная площадка 5×5 на станции с записями.
 rs-labor-lab = Стенд PrisonTest готов. Для смены роли используйте prisonlab worker, janitor, guard или back.
+ent-RS14PrisonRamen = стакан лапши брига
+    .desc = Добавьте 8 единиц воды и нагрейте стакан.

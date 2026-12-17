@@ -165,7 +165,7 @@ public sealed partial class CorrectionalLaborSystem
         }
 
         SpawnAtPosition("DrinkWaterBottleFull", At(-1, 0));
-        SpawnAtPosition("DrinkRamen", At(-1, 0));
+        SpawnAtPosition("RS14PrisonRamen", At(-1, 0));
         SpawnAtPosition("FoodPacketChipsTrash", At(1, 1));
         SpawnAtPosition("FoodPacketChocolateTrash", At(1, 1));
         var worker = SpawnAtPosition("MobHuman", At(0, 1));

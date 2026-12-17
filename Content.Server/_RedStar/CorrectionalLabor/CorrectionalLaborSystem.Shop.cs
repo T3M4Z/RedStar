@@ -36,7 +36,7 @@ public sealed partial class CorrectionalLaborSystem
         Offer("rs-labor-chips", "FoodSnackChips", 1);
         Offer("rs-labor-chocolate", "FoodSnackChocolate", 1);
         Offer("rs-labor-raisins", "FoodSnackRaisins", 1);
-        Offer("rs-labor-ramen", "DrinkRamen", 2);
+        Offer("rs-labor-ramen", "RS14PrisonRamen", 2);
         Offer("rs-labor-letter", "Paper", 1, true, "Pen");
         Offer("rs-labor-die", "d6Dice", 2, true);
     }

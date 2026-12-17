@@ -114,7 +114,7 @@ public sealed partial class CorrectionalLaborSystem
                 page.Details = Loc.GetString("rs-labor-heat-help");
                 foreach (var cup in _hands.EnumerateHeld(actor))
                 {
-                    if (MetaData(cup).EntityPrototype?.ID != "DrinkRamen" || !CanSubmit(actor, cup))
+                    if (MetaData(cup).EntityPrototype?.ID is not ("DrinkRamen" or "RS14PrisonRamen") || !CanSubmit(actor, cup))
                         continue;
 
                     Add("rs-labor-heat", () =>

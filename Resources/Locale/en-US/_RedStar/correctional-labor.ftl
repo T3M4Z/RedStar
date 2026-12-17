@@ -75,3 +75,5 @@ cmd-prisonlab-desc = Prepare a test brig in sandbox on a station. Debug only.
 cmd-prisonlab-help = prisonlab setup | worker | janitor | guard | back | release | detain | balance 0–3 | reset
 rs-labor-sandbox = Requires sandbox, a controlled mob and an empty 5×5 area on a station with records.
 rs-labor-lab = PrisonTest ready. Switch roles with prisonlab worker, janitor, guard or back.
+ent-RS14PrisonRamen = brig ramen cup
+    .desc = Add 8 units of water, then use the warmer.
