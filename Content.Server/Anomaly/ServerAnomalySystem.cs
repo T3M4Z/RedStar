@@ -292,6 +292,9 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
                 }
             }
             msg.PushNewline();
+            if (!HasComp<AnomalySupercriticalComponent>(anomaly) &&
+                TryComp<Effects.ElectricalStudyComponent>(anomaly, out var study))
+                study.AppendReadout(msg);
             msg.PushNewline();
         }
         // RS14-end

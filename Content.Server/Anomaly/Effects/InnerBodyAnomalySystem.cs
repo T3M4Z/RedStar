@@ -58,7 +58,12 @@ public sealed partial class InnerBodyAnomalySystem : SharedInnerBodyAnomalySyste
         if (args.Handled)
             return;
 
-        _anomaly.DoAnomalyPulse(ent, ent.Comp);
+        // RS14-start
+        if (TryComp<ElectricalStudyComponent>(ent, out var study) && args.Performer == ent.Owner)
+            StudyPulse(ent, study);
+        else
+            _anomaly.DoAnomalyPulse(ent, ent.Comp);
+        // RS14-end
 
         args.Handled = true;
     }
