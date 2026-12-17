@@ -4,10 +4,10 @@
 
 | Наблюдение | Доказательство | Дальше |
 |---|---|---|
-| Целевой CI прошёл | [50006843255](https://github.com/T3M4Z/RedStar/actions/runs/50006843255), 22 целевых, 421 модульный, один пропуск | Не заменяет игровую проверку |
-| Полный CI #4 красный | [50006840500](https://github.com/T3M4Z/RedStar/actions/runs/50006840500), 5232 успешных, 7 сбоев, 2 пропуска | Сопоставить со [сборкой без механики](https://github.com/T3M4Z/RedStar/actions/runs/50006355486) |
-| Шесть устойчивых совпадений | PrototypesHaveKnownComponents, PreventIconSmoothCacheLeaks, Silly, Cluster, Awesome, UninitializedSaveTest | Разделить по причинам после сверки стеков |
-| Седьмой сбой | DummyIconTest.Test в обоих запусках, отдельно проходит. Разные органы, одинаковый путь удаления | Проверить порядок и начальный урон |
-| Бриг | [Сводка контрольных прогонов](mechanics/correctional-labor.md) также содержит нестабильный TestSuicideWhileDamaged | Не включать его в семь падений #4 |
+| Целевой CI | [Целевой CI](https://github.com/T3M4Z/RedStar/actions/runs/50059977328) · 16519835 · DebugOpt без ошибок, 749 предупреждений, 29/29 интеграционных, 421 модульный, один пропуск. | [PR #46](https://github.com/T3M4Z/RedStar/pull/46) · 213821bc · [CI](https://github.com/T3M4Z/RedStar/actions/runs/50062161419) · 36/36 целевых, 421 модульный, один пропуск. |
+| Полный CI | [Полный CI #4](https://github.com/T3M4Z/RedStar/actions/runs/50059981582) · 5239 прошли, 7 упали, 2 пропущены. Шесть стеков совпадают с [контролем](https://github.com/T3M4Z/RedStar/actions/runs/50006355486). Седьмой сбой TestSuicideWhileDamaged встречался [без симбиоза](https://github.com/T3M4Z/RedStar/actions/runs/50008365839/job/154151399504). Тождество причин не установлено. | Не отключать общие проверки |
+| Шесть совпадений по XML | PrototypesHaveKnownComponents (type), IconSmoothTest.ValidateCache, отсутствие Surgeon на Silly, Cluster и Awesome, GrowingVat получает ActiveGrowingVat | Сравнивать стек внутри failure, имя внешнего test-case может отличаться |
+| Седьмой сбой меняется | [c5f3d26f](https://github.com/T3M4Z/RedStar/actions/runs/50055434498) и контроль давали DummyIconTest при RemoveOrgan → AttachToGridOrMap (почки и сердце). В 16519835 упал TestSuicideWhileDamaged на IsDead, строка 135 | Оба прошли в локальной паре на 213821bc. У прерванного контроля нет полного XML |
+| Бриг | [Сводка контрольных прогонов](mechanics/correctional-labor.md) также содержит нестабильный TestSuicideWhileDamaged | В 16519835 входит в семь падений #4 |
 
 По этим признакам регрессия #4 не доказана. Оставить полную проверку включённой. [Нагрузка](https://github.com/T3M4Z/RedStar/issues/20) отдельно от корректности.

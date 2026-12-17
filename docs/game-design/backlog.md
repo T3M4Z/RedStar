@@ -37,8 +37,9 @@
 
 | Issue | Результат | Этап | Приоритет | Объём |
 | --- | --- | --- | --- | --- |
-| [#19](https://github.com/T3M4Z/RedStar/issues/19) | Отделить фон полного CI от регрессий | 0 | P1 | M |
-| [#20](https://github.com/T3M4Z/RedStar/issues/20) | Проверить цену импульсов и очистку связи | 0 | P1 | M |
+| [#19](https://github.com/T3M4Z/RedStar/issues/19) | Сопоставление полного CI · [Code Review](debt.md) | 0 | P1 | M |
+| [#20](https://github.com/T3M4Z/RedStar/issues/20) | Цена импульсов и очистка · Blocked до согласования бюджета | 0 | P1 | M |
+| [#40](https://github.com/T3M4Z/RedStar/issues/40) | Обычная аномалия и ловушка · Code Review | 0 | P1 | S |
 
 | Пакет | Зависит от | Результат и проверка | Оценка |
 | --- | --- | --- | --- |
@@ -90,13 +91,13 @@
 
 ## NEXT
 
-[#9](https://github.com/T3M4Z/RedStar/issues/9) · [Развитие симбиоза](concepts/next.md) · Design · P2 · XL · отдельной ветки и игрового PR для предложения нет
+[#9](https://github.com/T3M4Z/RedStar/issues/9) · [Развитие симбиоза](concepts/next.md) · Design · P2 · XL · изолированный пилот [PR #46](https://github.com/T3M4Z/RedStar/pull/46)
 
 Различать носителей по исследовательским решениям. Зависимости — приёмка SYM, SCI для стадий. Запрет бесплатного восстановления и принудительного участия. Контрольный сценарий — согласовать профиль → выбрать оборудование → оценить последствия. **Приёмка** — Контрольная группа без усиления остаётся полезной, отмена снимает эффекты.
 
 | Issue | Результат | Этап | Приоритет | Объём |
 | --- | --- | --- | --- | --- |
-| [#25](https://github.com/T3M4Z/RedStar/issues/25) | Индивидуальность пяти профилей | 2 | P2 | L |
+| [#25](https://github.com/T3M4Z/RedStar/issues/25) | Индивидуальность пяти профилей · [электрический опыт](mechanics/symbiosis-electric.md) в черновике #46 | 2 | P2 | L |
 | [#26](https://github.com/T3M4Z/RedStar/issues/26) | Аномальная медицина | 2 | P2 | L |
 | [#27](https://github.com/T3M4Z/RedStar/issues/27) | Оборудование симбиоза | 2 | P3 | L |
 | [#28](https://github.com/T3M4Z/RedStar/issues/28) | Стадии симбиоза | 3 | P3 | L |

@@ -17,11 +17,11 @@
 |---|---|
 | 🟠 Приёмка | [#6](https://github.com/T3M4Z/RedStar/issues/6) · [Сценарии](playtests/README.md) |
 | 🟡 Отдельная разработка | [#7](https://github.com/T3M4Z/RedStar/issues/7) · [Сравнить ветки](mechanics/beekeeping.md) |
-| 🔴 Полный CI | [#19](https://github.com/T3M4Z/RedStar/issues/19) · [Разобрать фон](debt.md) |
+| 🔴 Полный CI | [#19](https://github.com/T3M4Z/RedStar/issues/19) · [Сравнение с контролем](debt.md) |
 | 🟣 Предложения | [#8](https://github.com/T3M4Z/RedStar/issues/8) и [#9](https://github.com/T3M4Z/RedStar/issues/9) · [Все концепции](ideas/README.md) |
 | Навигация GitHub | [Открытые задачи](https://github.com/T3M4Z/RedStar/issues?q=is%3Aissue%20is%3Aopen) · [Активные PR](https://github.com/T3M4Z/RedStar/pulls) · [Граф зависимостей](roadmap.md#dependencies) |
 
-**Симбиоз — контрольная точка после ревью:** [передача в Work, решения и план продолжения](decisions/symbiosis-review-handoff.md). Целевой CI новой ревизии успешен, ручная приёмка не проведена.
+**Симбиоз** · [Решения](decisions/symbiosis-review-handoff.md) · #4 на 16519835 ожидает игровой проверки. Отдельный [электрический опыт](mechanics/symbiosis-electric.md) в черновике [PR #46](https://github.com/T3M4Z/RedStar/pull/46).
 
 ## База геймдизайна
 
