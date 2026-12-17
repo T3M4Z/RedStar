@@ -1,4 +1,27 @@
-# Геймдизайн Красной Звезды
+# RedStar Development
+
+**17 декабря 2026** · [Утверждённая очередь](../development/gameplay-queue.md) · [Решения владельца](decisions/README.md) · [Правила](workflow.md) · [Шаблоны](templates/README.md) · [Изменения](CHANGELOG.md)
+
+| Управление | Работа | Проверки |
+| --- | --- | --- |
+| [Dashboard](README.md) | [Backlog](backlog.md) | [Playtesting](playtests/README.md) |
+| [Roadmap](roadmap.md) | [Active Development](active.md) | [Bugs](bugs.md) |
+| [Game Design](departments/README.md) | [Ideas](ideas/README.md) | [Balance](balance/README.md) |
+| [Releases](releases.md) | [Technical Debt](debt.md) | [Completed](archive/README.md) |
+
+## Dashboard
+
+🟠 **Оба места ручной проверки заняты.** Сначала бриг, затем симбиоз. Результаты — в [#3](https://github.com/T3M4Z/RedStar/issues/3). Параллельно можно сверить версии пасеки в [#21](https://github.com/T3M4Z/RedStar/issues/21). Её перенос требует решения владельца.
+
+| Срез | Действие |
+|---|---|
+| 🟠 Приёмка | [#5](https://github.com/T3M4Z/RedStar/issues/5) и [#6](https://github.com/T3M4Z/RedStar/issues/6) · [Сценарии](playtests/README.md) |
+| 🟡 Отдельная разработка | [#7](https://github.com/T3M4Z/RedStar/issues/7) · [Сравнить ветки](mechanics/beekeeping.md) |
+| 🔴 Полный CI | [#19](https://github.com/T3M4Z/RedStar/issues/19) · [Разобрать фон](debt.md) |
+| 🟣 Предложения | [#8](https://github.com/T3M4Z/RedStar/issues/8) и [#9](https://github.com/T3M4Z/RedStar/issues/9) · [Все концепции](ideas/README.md) |
+| Навигация GitHub | [Открытые задачи](https://github.com/T3M4Z/RedStar/issues?q=is%3Aissue%20is%3Aopen) · [Активные PR](https://github.com/T3M4Z/RedStar/pulls) · [Граф зависимостей](roadmap.md#dependencies) |
+
+## База геймдизайна
 
 [Принципы](vision.md) · [Идеи](ideas/README.md) · [Концепции](concepts/README.md) · [План](roadmap.md) · [Игровые проверки](playtests/README.md) · [Новая карточка](mechanics/template.md)
 
