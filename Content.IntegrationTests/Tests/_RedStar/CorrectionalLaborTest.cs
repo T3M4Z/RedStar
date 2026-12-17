@@ -164,6 +164,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
     [TestCase("shop")]
     [TestCase("dice")]
     [TestCase("contract")]
+    [TestCase("after-cleanup")]
     public async Task SortWithoutCardAndRejectStaleClaims(string route)
     {
         await Server.WaitPost(() =>
@@ -213,7 +214,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                     "rs-labor-start" or "rs-labor-reissue" or "rs-labor-file" => desk,
                     "rs-labor-heat" => heater,
                     "rs-labor-contract" or "rs-labor-escort" or "rs-labor-confirm" => staff,
-                    "rs-labor-recycle" or "rs-labor-deliver" => recycler,
+                    "rs-labor-recycle" or "rs-labor-deliver" or "rs-labor-deliver-unpaid" => recycler,
                     "rs-labor-request" or "rs-labor-accept" or "rs-labor-cancel" => terminal,
                     _ => shop,
                 };
@@ -330,7 +331,19 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(HandSys.IsHolding(worker, bag), Is.True);
             Pick(wrapper);
 
-            if (route == "contract")
+            if (route == "after-cleanup")
+            {
+                GetAction("rs-labor-recycle")();
+                Assert.That(account.Balance, Is.EqualTo(1));
+                SEntMan.DeleteEntity(bag);
+                SEntMan.DeleteEntity(wrapper);
+                bag = Place("FoodPacketChipsTrash");
+                wrapper = Place("FoodPacketChocolateTrash");
+                Pick(bag);
+                Pick(wrapper);
+            }
+
+            if (route is "contract" or "after-cleanup")
             {
                 var access = SEntMan.System<SharedAccessSystem>();
                 var sponsor = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
@@ -347,12 +360,15 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 GetAction("rs-labor-contract", sponsor)();
                 GetAction("rs-labor-accept")();
                 GetAction("rs-labor-escort", guard)();
-                var deliver = GetAction("rs-labor-deliver");
+                var label = route == "after-cleanup" ? "rs-labor-deliver-unpaid" : "rs-labor-deliver";
+                var deliver = GetAction(label);
                 Assert.That(access.TrySetTags(guard, []), Is.True);
                 deliver();
-                Assert.That(account.Recycled, Is.False);
+                Assert.That(account.EscortDelivered, Is.False);
                 Assert.That(access.TrySetTags(guard, ["Brig"]), Is.True);
-                GetAction("rs-labor-deliver")();
+                GetAction(label)();
+                Assert.That(account.EscortDelivered, Is.True);
+                Assert.That(Open(staff, sponsor).Rows.Any(row => row.Text.Contains(loc.GetString("rs-labor-contract"))), Is.False);
                 Assert.That(order.ContractCompleted, Is.True);
                 GetAction("rs-labor-request")();
                 Assert.That(order.ReviewRequested, Is.True);

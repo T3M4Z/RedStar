@@ -79,3 +79,4 @@ ent-RS14PrisonRamen = brig ramen cup
     .desc = Add 8 units of water, then use the warmer.
 rs-labor-lab-inactive = No active detention order. The account is retained.
 rs-labor-lab-clean = Rig removed. Restart the round to clear transformed items.
+rs-labor-deliver-unpaid = Deliver a new pair under escort (petition only, no voucher)

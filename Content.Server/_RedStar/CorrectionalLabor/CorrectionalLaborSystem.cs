@@ -52,7 +52,7 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
     private void Recycle(EntityUid user, CorrectionalLaborOrder order, bool supervised)
     {
         var account = order.Account;
-        if (account.Recycled)
+        if (supervised ? account.EscortDelivered : account.Recycled)
         {
             _popup.PopupEntity(Loc.GetString("rs-labor-complete"), user, user);
             return;
@@ -82,9 +82,18 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
             return;
         }
 
-        account.Recycled = true;
-        order.ContractCompleted = supervised;
-        account.Balance++;
+        if (!account.Recycled)
+        {
+            account.Recycled = true;
+            account.Balance++;
+        }
+
+        if (supervised)
+        {
+            account.EscortDelivered = true;
+            order.ContractCompleted = true;
+        }
+
         order.CancelContract();
         order.Revision++;
         QueueDel(bag);
