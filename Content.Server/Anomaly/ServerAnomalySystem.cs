@@ -219,6 +219,18 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
     #endregion
 
     #region Information
+    // RS14-start
+    public SymbiosisGauges? GetSymbiosisGauges(EntityUid target, AnomalyScannerComponent scanner)
+    {
+        if (!HasComp<SymbiosisComponent>(target) || !TryComp<AnomalyComponent>(target, out var anomaly) ||
+            anomaly.Ending || !scanner.IgnoreSecret && TryComp<SecretDataAnomalyComponent>(target, out var secret) &&
+            (secret.Secret.Contains(AnomalySecretData.Stability) || secret.Secret.Contains(AnomalySecretData.Severity)))
+            return null;
+
+        return new SymbiosisGauges(anomaly.Health, anomaly.Severity, anomaly.Stability);
+    }
+    // RS14-end
+
     /// <summary>
     /// Get a formatted message with a summary of all anomaly information for putting on a UI.
     /// </summary>
@@ -234,7 +246,7 @@ public sealed partial class ServerAnomalySystem : AnomalySystem
         TryComp<SecretDataAnomalyComponent>(anomaly, out var secret);
 
         // RS14-start
-        if (TryComp<SymbiosisComponent>(anomaly, out var link))
+        if (TryComp<SymbiosisComponent>(anomaly, out var link) && GetSymbiosisGauges(anomaly, component) != null)
         {
             var profile = link.Profile switch
             {

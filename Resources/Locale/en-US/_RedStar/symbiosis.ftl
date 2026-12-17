@@ -26,3 +26,6 @@ symbiosis-dampened = You spend part of your reserve to suppress the anomaly.
 symbiosis-vessel-refused = A live implant is required for a vessel connection.
 symbiosis-host-reserve = { $reserve }% reserve remaining.
 symbiosis-host-collapse = Your anomaly is out of control! Collapse has begun.
+symbiosis-meter-reserve = Reserve
+symbiosis-meter-severity = Severity
+symbiosis-meter-instability = Instability

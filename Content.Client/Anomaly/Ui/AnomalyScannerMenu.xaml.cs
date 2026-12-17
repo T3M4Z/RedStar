@@ -28,6 +28,16 @@ public sealed partial class AnomalyScannerMenu : FancyWindow
         UpdateTimer();
     }
 
+    // RS14-start
+    public void SetGauges(Content.Shared.Anomaly.SymbiosisGauges? readings)
+    {
+        Gauges.Visible = readings != null;
+        Reserve.Value = readings?.Reserve ?? 0;
+        Severity.Value = readings?.Severity ?? 0;
+        Instability.Value = readings?.Instability ?? 0;
+    }
+    // RS14-end
+
     // RS14 - Keep the countdown visible independently of the scrollable readout.
     private void UpdateTimer()
     {

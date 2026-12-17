@@ -123,6 +123,36 @@ public sealed class AnomalySymbiosisTest : GameTest
     }
 
     [Test]
+    public async Task ScannerDoesNotExposeHiddenReadings()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = Patient();
+            var doctor = SSpawnAtPosition("MobHuman", map.GridCoords);
+            Assert.That(Implant(patient, doctor, Hold(doctor, "AnomalyCoreElectricity")));
+            var system = Server.System<ServerAnomalySystem>();
+            var scanner = SSpawn("AnomalyScanner");
+            var component = SComp<AnomalyScannerComponent>(scanner);
+            var scans = Server.System<ServerAnomalyScannerSystem>();
+            scans.UpdateScannerWithNewAnomaly(scanner, patient);
+            var readings = system.GetSymbiosisGauges(patient, component);
+            Assert.That(readings, Is.Not.Null);
+            Assert.That(readings!.Reserve, Is.EqualTo(SComp<AnomalyComponent>(patient).Health));
+            var title = Server.ResolveDependency<ILocalizationManager>().GetString("symbiosis-readout");
+            Assert.That(system.GetScannerMessage(component).ToString(), Does.Contain(title));
+            SEntMan.EnsureComponent<SecretDataAnomalyComponent>(patient);
+            Server.System<Content.Server.Anomaly.Effects.SecretDataAnomalySystem>().RandomizeSecret(patient, 100);
+            Assert.That(system.GetSymbiosisGauges(patient, component), Is.Null);
+            Assert.That(system.GetScannerMessage(component).ToString(), Does.Not.Contain(title));
+            var ordinary = SSpawnAtPosition("AnomalyElectricity", map.GridCoords);
+            scans.UpdateScannerWithNewAnomaly(scanner, ordinary);
+            Assert.That(system.GetSymbiosisGauges(ordinary, component), Is.Null);
+            Assert.That(system.GetScannerMessage(component).ToString(), Does.Not.Contain(title));
+        });
+    }
+
+    [Test]
     public async Task ScannerForecastAndPulseHistory()
     {
         await CreateTestMap();
