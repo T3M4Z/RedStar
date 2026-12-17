@@ -100,6 +100,7 @@
 | Issue | Результат | Этап | Приоритет | Объём |
 | --- | --- | --- | --- | --- |
 | [#25](https://github.com/T3M4Z/RedStar/issues/25) | Индивидуальность пяти профилей · [электрический опыт](mechanics/symbiosis-electric.md) в черновике #46 | 2 | P2 | L |
+| [#47](https://github.com/T3M4Z/RedStar/issues/47) | Достоверность сравнения и свобода опыта · Research, ожидается [журнал группы](mechanics/symbiosis-electric.md) | 2 | P2 | M |
 | [#26](https://github.com/T3M4Z/RedStar/issues/26) | Аномальная медицина | 2 | P2 | L |
 | [#27](https://github.com/T3M4Z/RedStar/issues/27) | Оборудование симбиоза | 2 | P3 | L |
 | [#28](https://github.com/T3M4Z/RedStar/issues/28) | Стадии симбиоза | 3 | P3 | L |
