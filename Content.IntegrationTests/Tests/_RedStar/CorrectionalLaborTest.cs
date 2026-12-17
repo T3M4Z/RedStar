@@ -32,14 +32,16 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var verbs = SEntMan.System<VerbSystem>();
             var loc = Server.ResolveDependency<ILocalizationManager>();
             var grid = MapData.GridCoords.EntityId;
-            var station = SEntMan.SpawnEntity(null, MapData.GridCoords);
+            var station = SEntMan.SpawnAttachedTo(null, MapData.GridCoords);
+            // Status changes also rebuild the crew manifest, which reads station job weights.
+            SEntMan.EnsureComponent<StationDataComponent>(station);
             SEntMan.EnsureComponent<StationRecordsComponent>(station);
             SEntMan.EnsureComponent<StationMemberComponent>(grid).Station = station;
-            var worker = SEntMan.SpawnEntity("InteractionTestMob", MapData.GridCoords);
+            var worker = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
             HandSys.AddHand(worker, "hand_left", HandLocation.Left);
             SEntMan.EnsureComponent<DnaComponent>(worker).DNA = "labor-test";
             var key = records.AddRecordEntry<GeneralStationRecord>(station,
-                new GeneralStationRecord { Name = "Labor test", DNA = "labor-test" });
+                new GeneralStationRecord { Name = "Labor test", DNA = "labor-test", JobPrototype = "Passenger" });
             records.AddRecordEntry(key, new CriminalRecord());
             Assert.That(labor.TryGetDetaineeRecord(worker, worker, out _), Is.False);
             Assert.That(security.TryChangeStatus(key, SecurityStatus.Detained, null), Is.True);
