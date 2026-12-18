@@ -4,6 +4,20 @@
 
 **Заключение ограничивает персонажа. Игрок сохраняет выбор.** После оформления можно разобрать заявки, собрать мусор, организовать игру на доверии или договориться с отделом. Отказ от работы не увеличивает срок. Еда, вода, медицинская помощь и минимальные условия содержания остаются обязанностью станции независимо от работы.
 
+## Текущая проверка R4 · 18.12.2026
+
+[R4 · 689c195](https://github.com/T3M4Z/RedStar/commit/689c19524e889cf6d4fef5db094d57d77b832281) · [Единый маршрут соло](../playtests/correctional-labor.md) · [Приёмка #45](https://github.com/T3M4Z/RedStar/issues/45). Установка одной и той же версии клиента и сервера покрывает R1–R4. Для сравнения вернуться на cf61f97 в новом раунде. Слияние требует отдельного решения владельца.
+
+| Изменение | Что проверить |
+| --- | --- |
+| [ac59cf1](https://github.com/T3M4Z/RedStar/commit/ac59cf1f6ac6d0bf0bd29779a3b6130d21504ca3) · #48 | [Смена исполнителя](service.md) после подшивки. Старая кнопка не назначает преемника |
+| [07edb4d](https://github.com/T3M4Z/RedStar/commit/07edb4d71ae483ea45862a07fa5d782ef56513cb) · #42 и #49 | Пресс и приёмник проверяют оба предмета, включая замену на экземпляр того же типа |
+| [689c195](https://github.com/T3M4Z/RedStar/commit/689c19524e889cf6d4fef5db094d57d77b832281) · #44 | В status видны номер записи, количество партий и завершённых выездов на счёте |
+
+**Проверки.** Статически сверены все 16 файлов в игровой ветке и [CI](https://github.com/T3M4Z/RedStar/commit/75d4d51f4269f05ab6123cd6f2adf8399a69d76a), разобраны 16 прототипов YAML и проверены 80 пар ключей EN/RU с переменными. В наборе 16 сценариев. Сборка, выполнение тестов и ручная проверка R4 не подтверждены.
+
+На [странице Actions](https://github.com/T3M4Z/RedStar/actions) GitHub сообщает о приостановке запусков форка из-за объёма использования. События push и pull_request для R2–R4 не дали запусков. Возобновление доступно сопровождающему репозитория. После возобновления проверить новый SHA обеих веток и выполнить целевой и полный CI. Не переносить результаты R1 на следующие сборки.
+
 ## Контроль R3 · 18.12.2026
 
 [R3 · cf61f97](https://github.com/T3M4Z/RedStar/commit/cf61f978126d7670ebdbeaae8020c58e5de64e96) · [дополнение к соло](../playtests/correctional-labor.md) · [смена тела](service.md). Приёмка #45 открыта. Для сравнения вернуть оба процесса на 396f845 в чистом раунде.
@@ -11,7 +25,7 @@
 - [6cd570c](https://github.com/T3M4Z/RedStar/commit/6cd570ca3cd4ebb5216903ab3c58febe906b9db4) · #48 и #38. После подшивки новый исполнитель не наследует согласие и конвой. При неоднозначной замене доступ закрыт до разрешения конфликта. Добавлены два сценария смены тела.
 - [R3 · cf61f97](https://github.com/T3M4Z/RedStar/commit/cf61f978126d7670ebdbeaae8020c58e5de64e96) · #42. Выбор нагревателя привязан к конкретной чашке на сервере. Тест ramen меняет чашку между открытием окна и нажатием.
 
-Сверены 16 файлов в двух ветках и наборы из 78 ключей EN и RU. [Целевая ветка](https://github.com/T3M4Z/RedStar/actions/workflows/correctional-labor-ci.yml?query=branch%3Aci%2Fcorrectional-labor) `bddf2111050a2c92f7932a96399d2f6b521792c0` и [PR #2](https://github.com/T3M4Z/RedStar/pull/2/checks) `cf61f978126d7670ebdbeaae8020c58e5de64e96` обновлены. На 18.12.2026 GitHub возвращает пустые списки запусков и статусов для обеих ревизий R3 и обеих R2. У R1 видны девять запусков PR. Причина отсутствия новых запусков неизвестна. Сначала проверить события push и pull_request, затем 14 ожидаемых случаев CorrectionalLaborTest и полный Build & Test Debug по именам и причинам ниже. Локально нет dotnet. Следом проверить живого исполнителя при смене ДНК и станции в #48. Решение о зонах и приёмку V1.0 не подменять автоматическими проверками.
+Сверены 16 файлов в двух ветках и наборы из 78 ключей EN и RU. [Целевая ветка](https://github.com/T3M4Z/RedStar/actions/workflows/correctional-labor-ci.yml?query=branch%3Aci%2Fcorrectional-labor) `bddf2111050a2c92f7932a96399d2f6b521792c0` и [PR #2](https://github.com/T3M4Z/RedStar/pull/2/checks) `cf61f978126d7670ebdbeaae8020c58e5de64e96` обновлены. На 18.12.2026 GitHub возвращает пустые списки запусков и статусов для обеих ревизий R3 и обеих R2. У R1 видны девять запусков PR. Причина установлена позднее, см. R4. Сначала проверить события push и pull_request, затем 14 ожидаемых случаев CorrectionalLaborTest и полный Build & Test Debug по именам и причинам ниже. Локально нет dotnet. Эти переходы добавлены в набор R4 по #48. Решение о зонах и приёмку V1.0 не подменять автоматическими проверками.
 
 ## Решение после плейтеста
 
@@ -34,7 +48,7 @@
 
 [Целевой R1](https://github.com/T3M4Z/RedStar/actions/runs/50145118256) прошёл 11/11. [Полный R1](https://github.com/T3M4Z/RedStar/actions/runs/50145136632) — 421 модульный и 5132 интеграционных прошли, пропущены 1 и 2, девять интеграционных упали. Сверены имена из журналов и сообщения XML артефактов 17160197416 и 17154404339. Внешние имена в XML расходятся с журналом.
 
-С [B1](https://github.com/T3M4Z/RedStar/actions/runs/50138904582) совпали отсутствие ключа type в PrototypesHaveKnownComponents, счётчик 468/479 в PreventIconSmoothCacheLeaks, отсутствие точки Surgeon на Silly, Awesome и Cluster и появление ActiveGrowingVat у GrowingVat в UninitializedSaveTest. Ещё три сбоя R1 — TestSuicideWhileDamaged получил IsDead=false, ValidateMobThresholds не нашёл BaseSpeciesMobNoCrawl, TestInjurableComponentOwnersCanTakeDamage не создал OrganBase. Последние два не считать подтверждённым фоном до повторения на контроле. [Разбор #19](https://github.com/T3M4Z/RedStar/issues/19).
+С [B1](https://github.com/T3M4Z/RedStar/actions/runs/50138904582) совпали отсутствие ключа type в PrototypesHaveKnownComponents, счётчик 468/479 в PreventIconSmoothCacheLeaks, отсутствие точки Surgeon на Silly, Awesome и Cluster и появление ActiveGrowingVat у GrowingVat в UninitializedSaveTest. Ещё три сбоя R1 — TestSuicideWhileDamaged получил IsDead=false, ValidateMobThresholds не нашёл BaseSpeciesMobNoCrawl, TestInjurableComponentOwnersCanTakeDamage не создал OrganBase. В [контроле без брига](https://github.com/T3M4Z/RedStar/actions/runs/50146082318) при той же базе e480aae упали шесть известных тестов и TestSuicideWhileDamaged. Оба сбоя OrganBase и BaseSpeciesMobNoCrawl воспроизвелись [в первом запуске R1](https://github.com/T3M4Z/RedStar/actions/runs/50145136632/attempts/1) и при повторе. В контроле их нет. Оба теста получают список через GameDataScrounger, затем обращаются к прототипам сервера. Причина расхождения пока не установлена. Сравнить состав набора и загрузку прототипов на одном окружении с веткой и без неё. [Разбор #19](https://github.com/T3M4Z/RedStar/issues/19).
 
 ## Как проходит смена
 

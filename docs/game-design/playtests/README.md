@@ -4,7 +4,7 @@
 
 | Сценарий | Когда проводить | Отчёт |
 | --- | --- | --- |
-| [Бриг](correctional-labor.md) | V1.0 соло · 69b9bf3 | [Отчёт владельца](https://github.com/T3M4Z/RedStar/issues/3#issuecomment-7806580864) · 26/28 соло |
+| [Бриг](correctional-labor.md) | Соло R4 · 689c195 | [Отчёт владельца](https://github.com/T3M4Z/RedStar/issues/3#issuecomment-7806580864) · 26/28 соло |
 | [Симбиоз](anomaly-symbiosis.md) | [PR #4](https://github.com/T3M4Z/RedStar/pull/4) · 16519835 · ожидает игры | A01–A07 без SHA. [Отдельный опыт #46](../mechanics/symbiosis-electric.md) ожидает проверки |
 | [Пасека](beekeeping.md) | После выбора SHA и освобождения места | Нет отчёта |
 

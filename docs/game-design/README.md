@@ -11,7 +11,7 @@
 
 ## Dashboard
 
-🟡 **[Бриг](prison/README.md) после первичной проверки. Устройства и стенд V0.9 в PR #2. Впереди повторная приёмка.** Результаты игры — в [#3](https://github.com/T3M4Z/RedStar/issues/3).
+🟡 **[Бриг](prison/README.md) после первичной проверки. [Одиночная проверка R4](playtests/correctional-labor.md) в PR #2. CI форка приостановлен.** Результаты игры — в [#3](https://github.com/T3M4Z/RedStar/issues/3).
 
 | Срез | Действие |
 |---|---|

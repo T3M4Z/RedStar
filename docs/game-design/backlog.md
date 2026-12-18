@@ -29,7 +29,7 @@
 
 [#41](https://github.com/T3M4Z/RedStar/issues/41) · [#42](https://github.com/T3M4Z/RedStar/issues/42) устройства → [#43](https://github.com/T3M4Z/RedStar/issues/43) доверие → [#44](https://github.com/T3M4Z/RedStar/issues/44) стенд → [#45](https://github.com/T3M4Z/RedStar/issues/45) приёмка.
 
-Сейчас — соло на 69b9bf3. После проверки основы — учёт [#48](https://github.com/T3M4Z/RedStar/issues/48) и полезный результат [#49](https://github.com/T3M4Z/RedStar/issues/49). Планировка [#50](https://github.com/T3M4Z/RedStar/issues/50) и эксперимент [#51](https://github.com/T3M4Z/RedStar/issues/51) зависят от малой игры.
+Сейчас — [соло R4](playtests/correctional-labor.md). Проверить учёт [#48](https://github.com/T3M4Z/RedStar/issues/48) и полезный результат [#49](https://github.com/T3M4Z/RedStar/issues/49). Планировка [#50](https://github.com/T3M4Z/RedStar/issues/50) и эксперимент [#51](https://github.com/T3M4Z/RedStar/issues/51) зависят от малой игры.
 
 ## SYM
 
