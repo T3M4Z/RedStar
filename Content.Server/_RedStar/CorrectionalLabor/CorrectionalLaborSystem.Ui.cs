@@ -48,7 +48,8 @@ public sealed partial class CorrectionalLaborSystem
                 index < previous.Choices.Count && index < current.Choices.Count &&
                 previous.Choices[index] is { Execute: not null } old &&
                 current.Choices[index] is { Execute: { } execute } fresh &&
-                old.Order == fresh.Order && old.Revision == fresh.Revision && old.Label == fresh.Label)
+                old.Order == fresh.Order && old.Revision == fresh.Revision && old.Label == fresh.Label &&
+                old.Item == fresh.Item)
             {
                 execute();
                 current = BuildPage(device, comp.Device, actor, station);
@@ -129,11 +130,11 @@ public sealed partial class CorrectionalLaborSystem
                     if (MetaData(cup).EntityPrototype?.ID is not ("DrinkRamen" or "RS14PrisonRamen") || !CanSubmit(actor, cup))
                         continue;
 
-                    Add("rs-labor-heat", () =>
+                    AddChoice(session, order, "rs-labor-heat", () =>
                     {
                         if (_solutions.TryGetSolution(cup, "food", out var solution, out _))
                             _solutions.SetTemperature(solution.Value, 343.15f);
-                    });
+                    }, item: cup);
                     break;
                 }
                 break;
@@ -147,10 +148,10 @@ public sealed partial class CorrectionalLaborSystem
     }
 
     private void AddChoice(PrisonSession session, CorrectionalLaborOrder order, string label,
-        Action? execute, string? icon = null, string prefix = "", string suffix = "")
+        Action? execute, string? icon = null, string prefix = "", string suffix = "", EntityUid? item = null)
     {
         session.Page.Rows.Add(new PrisonRow(prefix + Loc.GetString(label) + suffix, icon, execute != null));
-        session.Choices.Add(new PrisonChoice(order, order.Revision, label, execute));
+        session.Choices.Add(new PrisonChoice(order, order.Revision, label, execute, item));
     }
 
     private string Progress(CorrectionalLaborOrder order)

@@ -347,13 +347,20 @@ public sealed class CorrectionalLaborTest : InteractionTest
             {
                 GetAction("rs-labor-ramen")();
                 Assert.That(account.Balance, Is.Zero);
+                var original = Place("RS14PrisonRamen");
+                Pick(original);
+                var staleHeat = GetAction("rs-labor-heat");
+                Assert.That(HandSys.TryDrop(worker, original), Is.True);
                 var cup = Place("RS14PrisonRamen");
                 Pick(cup);
                 var solutions = SEntMan.System<SharedSolutionContainerSystem>();
                 Assert.That(solutions.TryGetSolution(cup, "food", out var entity, out var contents), Is.True);
                 Assert.That(solutions.TryAddReagent(entity!.Value, "Water", 8), Is.True);
+                staleHeat();
+                Assert.That(contents!.GetTotalPrototypeQuantity("DryRamen") > 0, Is.True);
+                Assert.That(contents.GetTotalPrototypeQuantity("HotRamen") == 0, Is.True);
                 GetAction("rs-labor-heat")();
-                Assert.That(contents!.GetTotalPrototypeQuantity("HotRamen") > 0, Is.True);
+                Assert.That(contents.GetTotalPrototypeQuantity("HotRamen") > 0, Is.True);
                 Assert.That(contents.GetTotalPrototypeQuantity("DryRamen") == 0, Is.True);
                 return;
             }
