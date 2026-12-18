@@ -190,6 +190,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
         });
     }
 
+    [TestCase("replacement")]
     [TestCase("ramen")]
     [TestCase("shop")]
     [TestCase("press")]
@@ -275,6 +276,37 @@ public sealed class CorrectionalLaborTest : InteractionTest
             GetAction("rs-labor-start")();
             var order = ledger.Orders[key.Id];
             Assert.That(order.Pairs, Has.Count.EqualTo(2));
+
+            if (route == "replacement")
+            {
+                var replacement = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<DnaComponent>(replacement).DNA = order.Dna;
+                var denied = Open(desk, replacement);
+                Assert.That(denied.Rows, Is.Empty);
+                var originals = order.Pairs.ToArray();
+                var revision = order.Revision;
+                SEntMan.DeleteEntity(worker);
+                labor.HandleRequest(desk, replacement, new PrisonRequest(denied.Ticket, 0));
+                Assert.That(order.Revision, Is.EqualTo(revision));
+                GetAction("rs-labor-reissue", replacement)();
+                Assert.That(order.Revision, Is.EqualTo(revision));
+                order.ReissueAt = TimeSpan.Zero;
+                var reissue = GetAction("rs-labor-reissue", replacement);
+                reissue();
+                reissue();
+                Assert.That(order.Worker, Is.EqualTo(replacement));
+                Assert.That(order.Revision, Is.EqualTo(revision + 1));
+                Assert.That(order.Pairs, Has.Count.EqualTo(2));
+                foreach (var (request, receipt) in originals)
+                {
+                    Assert.That(SEntMan.IsQueuedForDeletion(request), Is.True);
+                    Assert.That(SEntMan.IsQueuedForDeletion(receipt), Is.True);
+                }
+
+                Assert.That(order.Account.Balance, Is.Zero);
+                Assert.That(ledger.Accounts.Count, Is.EqualTo(1));
+                return;
+            }
 
             void Pick(EntityUid item) =>
                 Assert.That(HandSys.TryPickupAnyHand(worker, item, animate: false), Is.True);
