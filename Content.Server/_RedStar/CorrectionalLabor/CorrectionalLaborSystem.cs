@@ -49,17 +49,8 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
         args.Handled = _ui.TryOpenUi(uid, PrisonUiKey.Main, args.User);
     }
 
-    private void Recycle(EntityUid device, EntityUid user, CorrectionalLaborOrder order, bool supervised)
+    private (EntityUid? Bag, EntityUid? Wrapper) FindMaterials(EntityUid user)
     {
-        var account = order.Account;
-        var machine = Comp<CorrectionalLaborStationComponent>(device);
-        var produce = machine.RecoveredProduct != null && account.Pressed < machine.BatchLimit;
-        if (supervised ? account.EscortDelivered : account.Recycled && !produce)
-        {
-            _popup.PopupEntity(Loc.GetString("rs-labor-complete"), user, user);
-            return;
-        }
-
         EntityUid? salty = null;
         EntityUid? sweet = null;
         foreach (var item in _hands.EnumerateHeld(user))
@@ -78,7 +69,23 @@ public sealed partial class CorrectionalLaborSystem : EntitySystem
             }
         }
 
-        if (salty is not { } bag || sweet is not { } wrapper)
+        return (salty, sweet);
+    }
+
+    private void Recycle(EntityUid device, EntityUid user, CorrectionalLaborOrder order, bool supervised,
+        (EntityUid? Bag, EntityUid? Wrapper) materials)
+    {
+        var account = order.Account;
+        var machine = Comp<CorrectionalLaborStationComponent>(device);
+        var produce = machine.RecoveredProduct != null && account.Pressed < machine.BatchLimit;
+        if (supervised ? account.EscortDelivered : account.Recycled && !produce)
+        {
+            _popup.PopupEntity(Loc.GetString("rs-labor-complete"), user, user);
+            return;
+        }
+
+        if (materials.Bag is not { } bag || materials.Wrapper is not { } wrapper ||
+            !CanSubmit(user, bag) || !CanSubmit(user, wrapper))
         {
             _popup.PopupEntity(Loc.GetString("rs-labor-missing"), user, user);
             return;

@@ -102,7 +102,8 @@ public sealed partial class CorrectionalLaborSystem
         }
     }
 
-    private void Deliver(EntityUid device, EntityUid worker, CorrectionalLaborOrder order)
+    private void Deliver(EntityUid device, EntityUid worker, CorrectionalLaborOrder order,
+        (EntityUid? Bag, EntityUid? Wrapper) materials)
     {
         if (!order.Accepted || !StaffPresent(order.Sponsor, worker, false) ||
             !StaffPresent(order.Escort, worker, true))
@@ -111,6 +112,6 @@ public sealed partial class CorrectionalLaborSystem
             return;
         }
 
-        Recycle(device, worker, order, true);
+        Recycle(device, worker, order, true, materials);
     }
 }

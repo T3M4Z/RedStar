@@ -24,6 +24,7 @@ public sealed class PrisonSession(int ticket)
 {
     public readonly PrisonPage Page = new(ticket);
     public readonly List<PrisonChoice> Choices = new();
+    public (EntityUid? Bag, EntityUid? Wrapper) Materials;
 }
 
 public sealed record PrisonChoice(CorrectionalLaborOrder Order, int Revision, string Label, Action? Execute,
