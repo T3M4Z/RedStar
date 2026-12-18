@@ -1,0 +1,192 @@
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: RS14PrisonDevice
+  components:
+  - type: Transform
+    anchored: true
+  - type: ActivatableUI
+    key: enum.PrisonUiKey.Main
+  - type: UserInterface
+    interfaces:
+      enum.PrisonUiKey.Main:
+        type: PrisonBoundUserInterface
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14CorrectionalLaborStation
+  name: brig recycling station
+  components:
+  - type: CorrectionalLaborStation
+    device: Recycler
+  - type: Sprite
+    sprite: Structures/Machines/recycler.rsi
+    state: "recycler-o0"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonTerminal
+  name: inmate terminal
+  components:
+  - type: CorrectionalLaborStation
+    device: Terminal
+  - type: Sprite
+    sprite: Structures/Machines/computers.rsi
+    layers:
+    - state: computer
+    - state: crew
+    - state: id_key
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonDesk
+  name: brig filing desk
+  components:
+  - type: CorrectionalLaborStation
+    device: Desk
+  - type: Sprite
+    sprite: Structures/Machines/fax_machine.rsi
+    state: "icon"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonShop
+  name: brig commissary
+  components:
+  - type: CorrectionalLaborStation
+    device: Shop
+  - type: Sprite
+    sprite: Structures/Machines/VendingMachines/snack.rsi
+    state: "off"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonStaff
+  name: brig supervisor console
+  components:
+  - type: CorrectionalLaborStation
+    device: Staff
+  - type: Sprite
+    sprite: Structures/Machines/computers.rsi
+    layers:
+    - state: computer
+    - state: security
+    - state: security_key
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: RS14LaborPaper
+  components:
+  - type: Item
+    size: Tiny
+  - type: DamageOnHighSpeedImpact
+    damage:
+      types:
+        Blunt: 0
+  - type: StaticPrice
+    price: 0
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14RequestInfirmary
+  categories: [ HideSpawnMenu ]
+  name: infirmary request
+  description: Restock the dressing cart with sterile supplies.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: acquisition_form
+    color: "#aadfff"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14RequestKitchen
+  categories: [ HideSpawnMenu ]
+  name: bakery request
+  description: The baker needs a dry ingredient for dough.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: acquisition_form
+    color: "#aadfff"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14RequestBotany
+  categories: [ HideSpawnMenu ]
+  name: greenhouse request
+  description: The hydroponics trays are ready for sowing.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: acquisition_form
+    color: "#aadfff"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14ReceiptGauze
+  categories: [ HideSpawnMenu ]
+  name: receipt for sterile gauze
+  description: Medical textiles, one carton.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper_receipt
+    color: "#ffda92"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14ReceiptFlour
+  categories: [ HideSpawnMenu ]
+  name: receipt for flour
+  description: Wheat flour, one sack.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper_receipt
+    color: "#ffda92"
+
+- type: entity
+  parent: RS14LaborPaper
+  id: RS14ReceiptSeeds
+  categories: [ HideSpawnMenu ]
+  name: receipt for seeds
+  description: Seed stock, one crate.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    state: paper_receipt
+    color: "#ffda92"
+
+- type: entity
+  parent: RS14PrisonDevice
+  id: RS14PrisonHeater
+  name: brig ramen warmer
+  components:
+  - type: CorrectionalLaborStation
+    device: Heater
+  - type: Sprite
+    sprite: Structures/Machines/microwave.rsi
+    state: mw
+
+# 20 dry ramen + 5 soy sauce + 8 water for a full batch.
+- type: entity
+  parent: DrinkRamen
+  id: RS14PrisonRamen
+  name: brig ramen cup
+  components:
+  - type: Solution
+    solution:
+      maxVol: 35
+
+# Explicit opt-in for the sandbox workshop. Two packets contain 2 x 100 Steel.
+- type: entity
+  parent: RS14CorrectionalLaborStation
+  id: RS14PrisonWorkshop
+  name: brig recycling press
+  components:
+  - type: CorrectionalLaborStation
+    device: Recycler
+    recoveredProduct: SheetSteel1
+    batchLimit: 2

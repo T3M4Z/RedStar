@@ -1,0 +1,19 @@
+<controls:FancyWindow
+    xmlns="https://spacestation14.io"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    MinSize="520 390" SetSize="580 480">
+    <BoxContainer Orientation="Vertical" Margin="12 8 12 12" SeparationOverride="8">
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+            <Label Name="Summary" HorizontalExpand="True" />
+            <Button Name="Refresh" Text="{Loc 'rs-labor-refresh'}" />
+        </BoxContainer>
+        <controls:Separator />
+        <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+            <BoxContainer Orientation="Vertical" SeparationOverride="10">
+                <RichTextLabel Name="Details" />
+                <BoxContainer Name="Options" Orientation="Vertical" SeparationOverride="6" />
+            </BoxContainer>
+        </ScrollContainer>
+    </BoxContainer>
+</controls:FancyWindow>
