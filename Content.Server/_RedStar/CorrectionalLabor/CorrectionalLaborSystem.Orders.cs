@@ -47,17 +47,24 @@ public sealed partial class CorrectionalLaborSystem
 
         var order = new CorrectionalLaborOrder(record.DNA, account);
         ledger.Orders.Add(key.Id, order);
+        var ambiguous = false;
         var query = EntityQueryEnumerator<DnaComponent>();
         while (query.MoveNext(out var user, out var dna))
         {
             if (dna.DNA == record.DNA && _station.GetOwningStation(user) == ev.Station)
             {
-                if (account.Filed && !order.Worker.IsValid())
+                if (account.Filed && !EntityManager.IsQueuedForDeletion(user))
+                {
+                    ambiguous |= order.Worker.IsValid();
                     order.Worker = user;
+                }
 
                 _popup.PopupEntity(Loc.GetString("rs-labor-offer"), user, user);
             }
         }
+
+        if (ambiguous)
+            order.Worker = default;
     }
 
     private void OnRecordRemoved(ref RecordRemovedEvent ev)
@@ -89,6 +96,27 @@ public sealed partial class CorrectionalLaborSystem
     {
         return TryComp<DnaComponent>(user, out var dna) && dna.DNA == order.Dna &&
                (!order.Worker.IsValid() || order.Worker == user || TerminatingOrDeleted(order.Worker));
+    }
+
+    // A filed order has no more paperwork to reissue. Bind its successor only
+    // on a validated visit, never while enumerating staff options or verbs.
+    private bool TryBindFiledWorker(EntityUid actor, EntityUid station, CorrectionalLaborOrder order)
+    {
+        if (!order.Account.Filed || order.Worker == actor)
+            return true;
+
+        var query = EntityQueryEnumerator<DnaComponent>();
+        while (query.MoveNext(out var other, out var dna))
+        {
+            if (other != actor && dna.DNA == order.Dna && !TerminatingOrDeleted(other) &&
+                !EntityManager.IsQueuedForDeletion(other) && _station.GetOwningStation(other) == station)
+                return false;
+        }
+
+        order.CancelContract();
+        order.Worker = actor;
+        order.Revision++;
+        return true;
     }
 
     private void Issue(EntityUid desk, EntityUid user, CorrectionalLaborOrder order)

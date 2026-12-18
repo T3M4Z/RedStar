@@ -195,6 +195,8 @@ public sealed class CorrectionalLaborTest : InteractionTest
     [TestCase("shop")]
     [TestCase("press")]
     [TestCase("dice")]
+    [TestCase("transfer")]
+    [TestCase("transfer-paid")]
     [TestCase("contract")]
     [TestCase("after-cleanup")]
     public async Task SortWithoutCardAndRejectStaleClaims(string route)
@@ -456,7 +458,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 return;
             }
 
-            if (route == "after-cleanup")
+            if (route is "after-cleanup" or "transfer-paid")
             {
                 GetAction("rs-labor-recycle")();
                 Assert.That(account.Balance, Is.EqualTo(1));
@@ -468,7 +470,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 Pick(wrapper);
             }
 
-            if (route is "contract" or "after-cleanup")
+            if (route is "contract" or "after-cleanup" or "transfer" or "transfer-paid")
             {
                 var access = SEntMan.System<SharedAccessSystem>();
                 var sponsor = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
@@ -485,7 +487,45 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 GetAction("rs-labor-contract", sponsor)();
                 GetAction("rs-labor-accept")();
                 GetAction("rs-labor-escort", guard)();
-                var label = route == "after-cleanup" ? "rs-labor-deliver-unpaid" : "rs-labor-deliver";
+                var label = account.Recycled ? "rs-labor-deliver-unpaid" : "rs-labor-deliver";
+                if (route is "transfer" or "transfer-paid")
+                {
+                    var oldDelivery = GetAction(label);
+                    var successor = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                    HandSys.AddHand(successor, "hand_left", HandLocation.Left);
+                    SEntMan.EnsureComponent<DnaComponent>(successor).DNA = order.Dna;
+                    Assert.That(Open(recycler, successor).Rows, Is.Empty);
+                    Assert.That(order.Accepted, Is.True);
+                    var duplicate = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                    SEntMan.EnsureComponent<DnaComponent>(duplicate).DNA = order.Dna;
+                    SEntMan.DeleteEntity(worker);
+                    Assert.That(Open(recycler, successor).Rows, Is.Empty);
+                    Assert.That(Open(terminal, duplicate).Rows, Is.Empty);
+                    SEntMan.DeleteEntity(duplicate);
+                    worker = successor;
+                    bag = Place("FoodPacketChipsTrash");
+                    wrapper = Place("FoodPacketChocolateTrash");
+                    Pick(bag);
+                    Pick(wrapper);
+                    var page = Open(recycler, worker);
+                    Assert.That(page.Rows.Any(row => row.Text.Contains(loc.GetString(label))), Is.False);
+                    Assert.That(order.Worker, Is.EqualTo(worker));
+                    Assert.That(order.Sponsor.IsValid(), Is.False);
+                    Assert.That(order.Escort.IsValid(), Is.False);
+                    Assert.That(order.Accepted, Is.False);
+                    Assert.That(order.Account, Is.SameAs(account));
+                    Assert.That(ledger.Accounts.Count, Is.EqualTo(1));
+                    GetAction("rs-labor-contract", sponsor)();
+                    Assert.That(Open(staff, guard).Rows, Is.Empty);
+                    GetAction("rs-labor-accept")();
+                    GetAction("rs-labor-escort", guard)();
+                    oldDelivery();
+                    Assert.That(account.EscortDelivered, Is.False);
+                    Assert.That(account.Balance, Is.EqualTo(route == "transfer-paid" ? 1 : 0));
+                    Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                    Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                }
+
                 var deliver = GetAction(label);
                 Assert.That(access.TrySetTags(guard, []), Is.True);
                 deliver();
@@ -524,7 +564,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 SEntMan.QueueDeleteEntity(route == "contract" ? relief : substitute);
                 invalidated();
                 Assert.That(account.EscortDelivered, Is.False);
-                Assert.That(account.Balance, Is.EqualTo(route == "contract" ? 0 : 1));
+                Assert.That(account.Balance, Is.EqualTo(account.Recycled ? 1 : 0));
                 GetAction("rs-labor-cancel")();
                 GetAction("rs-labor-contract", sponsor)();
                 GetAction("rs-labor-accept")();

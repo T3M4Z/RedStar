@@ -12,7 +12,7 @@ public sealed partial class CorrectionalLaborSystem
             MetaData(die).EntityPrototype?.ID != "d6Dice" || !CanSubmit(user, die) ||
             !TryGetDetaineeRecord(user, user, out var key) ||
             !TryComp<CorrectionalLaborLedgerComponent>(key.OriginStation, out var ledger) ||
-            !ledger.Orders.TryGetValue(key.Id, out var order) || !MatchesWorker(user, order))
+            !ledger.Orders.TryGetValue(key.Id, out var order) || !MatchesWorker(user, order) || order.Account.Filed && order.Worker != user)
             return;
 
         var account = order.Account;
@@ -28,7 +28,7 @@ public sealed partial class CorrectionalLaborSystem
                 if (order.Revision != revision || !CanSubmit(user, die) ||
                     !TryGetDetaineeRecord(user, user, out var current) || !current.Equals(key) ||
                     !ledger.Orders.TryGetValue(key.Id, out var active) || active != order ||
-                    !MatchesWorker(user, order))
+                    !MatchesWorker(user, order) || order.Account.Filed && order.Worker != user)
                     return;
 
                 order.Revision++;
