@@ -425,6 +425,19 @@ public sealed class CorrectionalLaborTest : InteractionTest
                     Assert.That(found, Is.EqualTo(1));
                 }
 
+                var wrongPair = GetAction("rs-labor-recycle");
+                Assert.That(HandSys.TryDrop(worker, wrapper), Is.True);
+                var formerWrapper = wrapper;
+                wrapper = Place("FoodPacketChocolateTrash");
+                Pick(wrapper);
+                wrongPair();
+                Assert.That(account.Pressed, Is.Zero);
+                Assert.That(account.Balance, Is.Zero);
+                Assert.That(SEntMan.IsQueuedForDeletion(formerWrapper), Is.False);
+                Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                Assert.That(Open(recycler, worker).Details, Does.Contain(loc.GetString("rs-labor-pair-ready")));
+
                 var press = GetAction("rs-labor-recycle");
                 press();
                 press();

@@ -49,7 +49,7 @@ public sealed partial class CorrectionalLaborSystem
                 previous.Choices[index] is { Execute: not null } old &&
                 current.Choices[index] is { Execute: { } execute } fresh &&
                 old.Order == fresh.Order && old.Revision == fresh.Revision && old.Label == fresh.Label &&
-                old.Item == fresh.Item)
+                old.Item == fresh.Item && previous.Materials == current.Materials)
             {
                 execute();
                 current = BuildPage(device, comp.Device, actor, station, false);
@@ -117,11 +117,15 @@ public sealed partial class CorrectionalLaborSystem
                     page.Details += "\n" + Loc.GetString("rs-labor-complete");
                     break;
                 }
-                page.Details += "\n" + Loc.GetString("rs-labor-missing");
+                session.Materials = FindMaterials(actor);
+                if (session.Materials.Bag == null || session.Materials.Wrapper == null)
+                    page.Details += "\n" + Loc.GetString("rs-labor-missing");
+                else
+                    page.Details += "\n" + Loc.GetString("rs-labor-pair-ready");
                 if (!order.Sponsor.IsValid())
-                    Add(account.Recycled ? "rs-labor-press" : "rs-labor-recycle", () => Recycle(device, actor, order, false));
+                    Add(account.Recycled ? "rs-labor-press" : "rs-labor-recycle", () => Recycle(device, actor, order, false, session.Materials));
                 else if (order.Escort.IsValid())
-                    Add(account.Recycled ? "rs-labor-deliver-unpaid" : "rs-labor-deliver", () => Deliver(device, actor, order));
+                    Add(account.Recycled ? "rs-labor-deliver-unpaid" : "rs-labor-deliver", () => Deliver(device, actor, order, session.Materials));
                 else
                     page.Details += "\n" + Loc.GetString("rs-labor-active");
                 break;
