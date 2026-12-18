@@ -108,10 +108,28 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.False);
             Assert.That(HandSys.IsHolding(testBody, outsider), Is.True);
             Assert.That(HandSys.TryDrop(testBody, outsider), Is.True);
+            var pending = ledger.Orders.Values.Single(o => o.Dna == first.Dna);
+            var paper = SEntMan.SpawnAttachedTo("RS14RequestKitchen", origin);
+            var receipt = SEntMan.SpawnAttachedTo("RS14ReceiptFlour", origin);
+            pending.Pairs.Add((paper, receipt));
+            var foreign = SEntMan.SpawnAttachedTo("Pen", new EntityCoordinates(paper, System.Numerics.Vector2.Zero));
+            Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
+            foreach (var command in new[] { "release", "reset", "cleanup" })
+            {
+                Assert.That(labor.RunLab(default, admin, [command]), Is.False, command);
+                Assert.That(pending.Pairs, Has.Count.EqualTo(1));
+                Assert.That(SEntMan.IsQueuedForDeletion(paper), Is.False);
+                Assert.That(SEntMan.IsQueuedForDeletion(foreign), Is.False);
+                Assert.That(ledger.Orders.Count, Is.EqualTo(two ? 2 : 1));
+            }
+
+            SEntMan.DeleteEntity(foreign);
             var testItem = SEntMan.SpawnAttachedTo("Pen", origin);
             ledger.Accounts[first.Dna].LabItems!.Add(testItem);
             Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
             Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(paper), Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(receipt), Is.True);
             Assert.That(SEntMan.IsQueuedForDeletion(testItem), Is.True);
             Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.True);
             Assert.That(ledger.Orders, Is.Empty);
@@ -172,6 +190,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
         });
     }
 
+    [TestCase("replacement")]
     [TestCase("ramen")]
     [TestCase("shop")]
     [TestCase("press")]
@@ -257,6 +276,37 @@ public sealed class CorrectionalLaborTest : InteractionTest
             GetAction("rs-labor-start")();
             var order = ledger.Orders[key.Id];
             Assert.That(order.Pairs, Has.Count.EqualTo(2));
+
+            if (route == "replacement")
+            {
+                var replacement = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<DnaComponent>(replacement).DNA = order.Dna;
+                var denied = Open(desk, replacement);
+                Assert.That(denied.Rows, Is.Empty);
+                var originals = order.Pairs.ToArray();
+                var revision = order.Revision;
+                SEntMan.DeleteEntity(worker);
+                labor.HandleRequest(desk, replacement, new PrisonRequest(denied.Ticket, 0));
+                Assert.That(order.Revision, Is.EqualTo(revision));
+                GetAction("rs-labor-reissue", replacement)();
+                Assert.That(order.Revision, Is.EqualTo(revision));
+                order.ReissueAt = TimeSpan.Zero;
+                var reissue = GetAction("rs-labor-reissue", replacement);
+                reissue();
+                reissue();
+                Assert.That(order.Worker, Is.EqualTo(replacement));
+                Assert.That(order.Revision, Is.EqualTo(revision + 1));
+                Assert.That(order.Pairs, Has.Count.EqualTo(2));
+                foreach (var (request, receipt) in originals)
+                {
+                    Assert.That(SEntMan.IsQueuedForDeletion(request), Is.True);
+                    Assert.That(SEntMan.IsQueuedForDeletion(receipt), Is.True);
+                }
+
+                Assert.That(order.Account.Balance, Is.Zero);
+                Assert.That(ledger.Accounts.Count, Is.EqualTo(1));
+                return;
+            }
 
             void Pick(EntityUid item) =>
                 Assert.That(HandSys.TryPickupAnyHand(worker, item, animate: false), Is.True);
@@ -427,6 +477,44 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 deliver();
                 Assert.That(account.EscortDelivered, Is.False);
                 Assert.That(access.TrySetTags(guard, ["Brig"]), Is.True);
+                var staleDelivery = GetAction(label);
+                Assert.That(access.TrySetTags(sponsor, []), Is.True);
+                staleDelivery();
+                Assert.That(account.EscortDelivered, Is.False);
+                Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                Assert.That(access.TrySetTags(sponsor, ["Janitor"]), Is.True);
+
+                var oldTeam = GetAction(label);
+                GetAction("rs-labor-cancel")();
+                Assert.That(order.Sponsor.IsValid(), Is.False);
+                Assert.That(order.Escort.IsValid(), Is.False);
+                if (route == "contract")
+                    Assert.That(Open(recycler, worker).Rows.Any(row => row.Text.Contains(loc.GetString("rs-labor-recycle"))), Is.True);
+
+                var substitute = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<AccessComponent>(substitute);
+                Assert.That(access.TrySetTags(substitute, ["Janitor"]), Is.True);
+                GetAction("rs-labor-contract", substitute)();
+                Assert.That(order.Accepted, Is.False);
+                GetAction("rs-labor-accept")();
+                var relief = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<AccessComponent>(relief);
+                Assert.That(access.TrySetTags(relief, ["Brig"]), Is.True);
+                GetAction("rs-labor-escort", relief)();
+                oldTeam();
+                Assert.That(account.EscortDelivered, Is.False);
+                Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                var invalidated = GetAction(label);
+                SEntMan.QueueDeleteEntity(route == "contract" ? relief : substitute);
+                invalidated();
+                Assert.That(account.EscortDelivered, Is.False);
+                Assert.That(account.Balance, Is.EqualTo(route == "contract" ? 0 : 1));
+                GetAction("rs-labor-cancel")();
+                GetAction("rs-labor-contract", sponsor)();
+                GetAction("rs-labor-accept")();
+                GetAction("rs-labor-escort", guard)();
                 GetAction(label)();
                 Assert.That(account.EscortDelivered, Is.True);
                 Assert.That(Open(staff, sponsor).Rows.Any(row => row.Text.Contains(loc.GetString("rs-labor-contract"))), Is.False);
