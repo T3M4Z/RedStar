@@ -153,7 +153,8 @@ public sealed partial class CorrectionalLaborSystem
                 report = summary + "\n" + Progress(active);
                 return true;
             case "release":
-                return _security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null);
+                return SafeLabIssues(inmate, ledger, false) &&
+                       _security.TryChangeStatus(inmate.Key, SecurityStatus.Discharged, null);
             case "detain":
                 return DetainLab(inmate);
             case "cleanup":
@@ -164,7 +165,7 @@ public sealed partial class CorrectionalLaborSystem
                 report = Loc.GetString("rs-labor-lab-clean");
                 return true;
             case "reset":
-                if (!SafeLabTree(inmate.Items, new HashSet<EntityUid>()))
+                if (!SafeLabIssues(inmate, ledger, true))
                     return false;
 
                 if (ledger.Orders.ContainsKey(inmate.Key.Id) &&
@@ -338,6 +339,25 @@ public sealed partial class CorrectionalLaborSystem
         return true;
     }
 
+    // Closing a record also queues its unfinished paperwork for deletion.
+    private bool SafeLabIssues(PrisonTestInmate inmate, CorrectionalLaborLedgerComponent ledger, bool includeItems)
+    {
+        var roots = includeItems ? new HashSet<EntityUid>(inmate.Items) : new HashSet<EntityUid>();
+        if (ledger.Orders.TryGetValue(inmate.Key.Id, out var order))
+        {
+            if (order.Account.LabItems != inmate.Items || order.Dna != inmate.Dna)
+                return false;
+
+            foreach (var (request, receipt) in order.Pairs)
+            {
+                roots.Add(request);
+                roots.Add(receipt);
+            }
+        }
+
+        return SafeLabTree(roots, new HashSet<EntityUid>());
+    }
+
     private void RemoveLabItems(HashSet<EntityUid> items)
     {
         foreach (var uid in items)
@@ -356,7 +376,7 @@ public sealed partial class CorrectionalLaborSystem
 
         foreach (var inmate in lab.Inmates)
         {
-            if (!OwnsTestRecord(inmate, ledger) || !SafeLabTree(inmate.Items, new HashSet<EntityUid>()))
+            if (!OwnsTestRecord(inmate, ledger) || !SafeLabIssues(inmate, ledger, true))
                 return false;
         }
 

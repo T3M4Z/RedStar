@@ -108,10 +108,28 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.False);
             Assert.That(HandSys.IsHolding(testBody, outsider), Is.True);
             Assert.That(HandSys.TryDrop(testBody, outsider), Is.True);
+            var pending = ledger.Orders.Values.Single(o => o.Dna == first.Dna);
+            var paper = SEntMan.SpawnAttachedTo("RS14RequestKitchen", origin);
+            var receipt = SEntMan.SpawnAttachedTo("RS14ReceiptFlour", origin);
+            pending.Pairs.Add((paper, receipt));
+            var foreign = SEntMan.SpawnAttachedTo("Pen", new EntityCoordinates(paper, System.Numerics.Vector2.Zero));
+            Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
+            foreach (var command in new[] { "release", "reset", "cleanup" })
+            {
+                Assert.That(labor.RunLab(default, admin, [command]), Is.False, command);
+                Assert.That(pending.Pairs, Has.Count.EqualTo(1));
+                Assert.That(SEntMan.IsQueuedForDeletion(paper), Is.False);
+                Assert.That(SEntMan.IsQueuedForDeletion(foreign), Is.False);
+                Assert.That(ledger.Orders.Count, Is.EqualTo(two ? 2 : 1));
+            }
+
+            SEntMan.DeleteEntity(foreign);
             var testItem = SEntMan.SpawnAttachedTo("Pen", origin);
             ledger.Accounts[first.Dna].LabItems!.Add(testItem);
             Assert.That(labor.RunLab(default, admin, ["select", "1"]), Is.True);
             Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(paper), Is.True);
+            Assert.That(SEntMan.IsQueuedForDeletion(receipt), Is.True);
             Assert.That(SEntMan.IsQueuedForDeletion(testItem), Is.True);
             Assert.That(labor.RunLab(default, admin, ["cleanup"]), Is.True);
             Assert.That(ledger.Orders, Is.Empty);
