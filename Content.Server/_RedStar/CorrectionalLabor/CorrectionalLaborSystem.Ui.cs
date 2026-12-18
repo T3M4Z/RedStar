@@ -76,7 +76,8 @@ public sealed partial class CorrectionalLaborSystem
         }
 
         if (!TryGetDetaineeRecord(device, actor, out var key) ||
-            !ledger.Orders.TryGetValue(key.Id, out var order) || !MatchesWorker(actor, order))
+            !ledger.Orders.TryGetValue(key.Id, out var order) || !MatchesWorker(actor, order) ||
+            !TryBindFiledWorker(actor, station, order))
             return session;
 
         var account = order.Account;
@@ -194,7 +195,8 @@ public sealed partial class CorrectionalLaborSystem
             }
 
             var worker = order.Worker;
-            if (!worker.IsValid() || TerminatingOrDeleted(worker) || !MatchesWorker(worker, order) ||
+            if (!worker.IsValid() || TerminatingOrDeleted(worker) || EntityManager.IsQueuedForDeletion(worker) ||
+                !MatchesWorker(worker, order) ||
                 !TryGetDetaineeRecord(actor, worker, out var current) || current.Id != id)
                 continue;
 
