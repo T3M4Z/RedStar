@@ -197,6 +197,8 @@ public sealed class CorrectionalLaborTest : InteractionTest
     [TestCase("dice")]
     [TestCase("transfer")]
     [TestCase("transfer-paid")]
+    [TestCase("live-dna")]
+    [TestCase("station-return")]
     [TestCase("contract")]
     [TestCase("after-cleanup")]
     public async Task SortWithoutCardAndRejectStaleClaims(string route)
@@ -477,7 +479,7 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 Pick(wrapper);
             }
 
-            if (route is "contract" or "after-cleanup" or "transfer" or "transfer-paid")
+            if (route is "contract" or "after-cleanup" or "transfer" or "transfer-paid" or "live-dna" or "station-return")
             {
                 var access = SEntMan.System<SharedAccessSystem>();
                 var sponsor = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
@@ -495,7 +497,26 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 GetAction("rs-labor-accept")();
                 GetAction("rs-labor-escort", guard)();
                 var label = account.Recycled ? "rs-labor-deliver-unpaid" : "rs-labor-deliver";
-                if (route is "transfer" or "transfer-paid")
+                if (route == "station-return")
+                {
+                    var prior = GetAction(label);
+                    var member = SEntMan.GetComponent<StationMemberComponent>(grid);
+                    var away = SEntMan.SpawnAttachedTo(null, MapData.GridCoords);
+                    SEntMan.EnsureComponent<StationDataComponent>(away);
+                    SEntMan.EnsureComponent<StationRecordsComponent>(away);
+                    member.Station = away;
+                    prior();
+                    member.Station = station;
+                    prior();
+                    Assert.That(order.Worker, Is.EqualTo(worker));
+                    Assert.That(order.Accepted, Is.True);
+                    Assert.That(account.EscortDelivered, Is.False);
+                    Assert.That(account.Balance, Is.Zero);
+                    Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                    Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                }
+
+                if (route is "transfer" or "transfer-paid" or "live-dna")
                 {
                     var oldDelivery = GetAction(label);
                     var successor = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
@@ -505,10 +526,27 @@ public sealed class CorrectionalLaborTest : InteractionTest
                     Assert.That(order.Accepted, Is.True);
                     var duplicate = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
                     SEntMan.EnsureComponent<DnaComponent>(duplicate).DNA = order.Dna;
-                    SEntMan.DeleteEntity(worker);
+                    var originalWorker = worker;
+                    if (route == "live-dna")
+                        SEntMan.GetComponent<DnaComponent>(worker).DNA = "other-identity";
+                    else
+                        SEntMan.DeleteEntity(worker);
+
                     Assert.That(Open(recycler, successor).Rows, Is.Empty);
                     Assert.That(Open(terminal, duplicate).Rows, Is.Empty);
+                    var blocked = Open(terminal, successor);
                     SEntMan.DeleteEntity(duplicate);
+                    labor.HandleRequest(terminal, successor, new PrisonRequest(blocked.Ticket, 0));
+                    Assert.That(order.Worker, Is.EqualTo(originalWorker));
+                    Assert.That(order.Accepted, Is.True);
+                    if (route == "live-dna")
+                    {
+                        oldDelivery();
+                        Assert.That(HandSys.IsHolding(originalWorker, bag), Is.True);
+                        Assert.That(HandSys.IsHolding(originalWorker, wrapper), Is.True);
+                        Assert.That(Open(shop, originalWorker).Rows, Is.Empty);
+                    }
+
                     worker = successor;
                     bag = Place("FoodPacketChipsTrash");
                     wrapper = Place("FoodPacketChocolateTrash");
@@ -522,6 +560,13 @@ public sealed class CorrectionalLaborTest : InteractionTest
                     Assert.That(order.Accepted, Is.False);
                     Assert.That(order.Account, Is.SameAs(account));
                     Assert.That(ledger.Accounts.Count, Is.EqualTo(1));
+                    if (route == "live-dna")
+                    {
+                        SEntMan.GetComponent<DnaComponent>(originalWorker).DNA = order.Dna;
+                        Assert.That(Open(terminal, originalWorker).Rows, Is.Empty);
+                        Assert.That(order.Worker, Is.EqualTo(successor));
+                        SEntMan.DeleteEntity(originalWorker);
+                    }
                     GetAction("rs-labor-contract", sponsor)();
                     Assert.That(Open(staff, guard).Rows, Is.Empty);
                     GetAction("rs-labor-accept")();
