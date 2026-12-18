@@ -26,7 +26,11 @@ public sealed partial class CorrectionalLaborSystem
 
     public PrisonPage HandleRequest(EntityUid device, EntityUid actor, PrisonRequest request)
     {
-        var comp = Comp<CorrectionalLaborStationComponent>(device);
+        if (TerminatingOrDeleted(device) || EntityManager.IsQueuedForDeletion(device) ||
+            TerminatingOrDeleted(actor) || EntityManager.IsQueuedForDeletion(actor) ||
+            !TryComp<CorrectionalLaborStationComponent>(device, out var comp))
+            return new PrisonPage(0) { Details = Loc.GetString("rs-labor-range") };
+
         comp.Sessions.Remove(actor, out var previous);
         if (!_ui.IsUiOpen(device, PrisonUiKey.Main, actor) || !Transform(device).Anchored ||
             !_blocker.CanInteract(actor, device) || !_blocker.CanComplexInteract(actor) ||
