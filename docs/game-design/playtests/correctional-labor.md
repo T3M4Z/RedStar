@@ -4,9 +4,43 @@
 
 [Отчёт владельца](https://github.com/T3M4Z/RedStar/issues/3#issuecomment-7806580864) · первичный результат 26/28 по V0.6. Это не финальная приёмка. [#41](https://github.com/T3M4Z/RedStar/issues/41) · [#45](https://github.com/T3M4Z/RedStar/issues/45).
 
-## Пройти сейчас · R4
+## R4 · локальная проверка
 
-Клиент и сервер на [689c19524e889cf6d4fef5db094d57d77b832281](https://github.com/T3M4Z/RedStar/commit/689c19524e889cf6d4fef5db094d57d77b832281). [Изменения и CI](../prison/README.md) · [отчёт #3](https://github.com/T3M4Z/RedStar/issues/3) · [приёмка #45](https://github.com/T3M4Z/RedStar/issues/45). На локальной станции нужны песочница, права Debug и Fun, исходное тело и свободный пол 5×5.
+[Ревизия 689c19524e889cf6d4fef5db094d57d77b832281](https://github.com/T3M4Z/RedStar/commit/689c19524e889cf6d4fef5db094d57d77b832281) · [Ревью и риски](../prison/review-r4.md) · [Приёмка #45](https://github.com/T3M4Z/RedStar/issues/45). Компиляция и тесты R4 пока не подтверждены. Команды для свежей копии. Для существующей чистой копии этой ревизии начать с проверки SHA. При ошибке остановить соответствующий этап и сохранить первую диагностику.
+
+### Сборка и тесты
+
+Нужны Git, Python 3 и .NET SDK 10.0.100 или подходящий более новый 10.0.x по [global.json](https://github.com/T3M4Z/RedStar/blob/689c19524e889cf6d4fef5db094d57d77b832281/global.json). Выполнить из каталога, где ещё нет RedStar-R4. Команды подходят для PowerShell и Bash. В Windows при необходимости заменить python на py -3.
+
+```sh
+git clone --branch gameplay/correctional-labor --single-branch https://github.com/T3M4Z/RedStar.git RedStar-R4
+cd RedStar-R4
+git switch --detach 689c19524e889cf6d4fef5db094d57d77b832281
+git rev-parse HEAD
+python RUN_THIS.py
+git submodule update --init --recursive
+git submodule status --recursive
+dotnet --version
+dotnet restore Content.IntegrationTests/Content.IntegrationTests.csproj
+dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --no-restore
+dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --no-build --filter "FullyQualifiedName~CorrectionalLaborTest" --logger "trx;LogFileName=brig-r4.trx" --results-directory results -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
+```
+
+[Проект тестов](https://github.com/T3M4Z/RedStar/blob/689c19524e889cf6d4fef5db094d57d77b832281/Content.IntegrationTests/Content.IntegrationTests.csproj) включает клиент и сервер. Ожидается успешная сборка и 16 пройденных случаев без пропусков. Ноль найденных тестов или частичный набор не дают зачёта. Сохранить `results/brig-r4.trx`. Для сборки всего решения отдельно выполнить `dotnet build SpaceStation14.slnx -c DebugOpt`.
+
+### Соло · максимум 30 минут
+
+После успешной сборки в двух терминалах из корня этой же копии запустить сначала сервер, затем клиент. Не обновлять одну сторону отдельно.
+
+```sh
+dotnet run --project Content.Server/Content.Server.csproj -c DebugOpt --no-build
+```
+
+```sh
+dotnet run --project Content.Client/Content.Client.csproj -c DebugOpt --no-build
+```
+
+Подключиться к локальному серверу, обычно `localhost:1212`. До таймера загрузить станцию с записями экипажа, включить песочницу, проверить Debug и Fun, исходное тело и свободный пол 5×5. Маршрут рассчитан на один сеанс. Его длительность в игре ещё не измерена. На границе этапа переходить дальше, пропуски записывать. При потере управления, чужом списании или повторной выплате остановить проверку и сохранить лог.
 
 ```text
 prisonlab setup full
@@ -15,26 +49,36 @@ prisonlab worker
 prisonlab status
 ```
 
-**Один проход на R4.** Начать с таблицы ниже, затем пройти основной маршрут R1 с дополнениями R2 и R3. Старые SHA в разделах ниже нужны для сравнения при расхождении. Каждый независимый опыт с материалами начинать на свежем стенде. Откат R4 — чистый раунд и обе сборки cf61f97.
+В таблице команды сокращены. Перед каждой вводить `prisonlab`. Select меняет выбранную запись, worker переключает управление. До конца маршрута не задавать баланс вручную.
 
-| Проверка | Действия | Ожидается |
+| Минуты | Действия | Ожидается |
 | --- | --- | --- |
-| [ ] Выбор | Выполнить status, затем select 2 и status, вернуть select 1 | Номер меняется с 1/2 на 2/2 и обратно. Счётчики по нулям. Для управления другим телом отдельно нужен worker |
-| [ ] Замена предмета | Взять пару, открыть пресс. Не обновляя окно, заменить обёртку другой такой же и нажать прежнюю кнопку | При сохранившемся окне устаревший выбор отклонён. Оба предмета в руках, баланс и партии прежние. Если окно закрылось, отметить пропуск |
-| [ ] Повтор | Обновить окно, сдать пару, затем ещё одну. Выполнить status | Два листа, две партии, один талон за уборку, выездов 0. Проверить нулевые счётчики второй записи и вернуться к первой, оставив сырьё для выезда |
-| [ ] Выезд | Подшить бумаги и выполнить выезд по R1 с новой парой. Проверить status, затем release, detain, status | За выезд после уборки нет второго талона. Выездов 1 и после повторного ареста. Прежнее ходатайство отозвано |
-| [ ] Сброс | Выполнить reset и status, сверить вторую запись | У выбранной записи партии и выезды снова 0. Соседний счёт не изменился. Сырьё не пополняется |
-| [ ] Регрессия | На чистом раунде пройти R1 с заменой чашки R3, отменой выезда и удалением устройства R2. Убрать вещи с тестовых тел, выполнить back и cleanup | Нет чужих списаний, повторных выплат и удаления имущества экипажа |
+| 0–3 | Выполнить команды выше. Проверить select 2 и status, затем select 1 и worker | Записи 1/2 и 2/2 раздельны, баланс, партии и выезды по нулям |
+| 3–8 | Без ID найти стол, взять наряд, подать неверную пару и затем две правильные | Ошибка не уничтожает бумаги. У первой записи 2 талона и доверие 1. Повтор недоступен |
+| 8–14 | На востоке взять солёную и сладкую упаковки, открыть пресс. Заменить одну такой же без обновления и нажать прежнюю кнопку. Обновить и сдать две пары подряд | Старый выбор не расходует сырьё. Если окно закрылось, отметить пропуск подмены. Итог двух сдач — 2 листа, 3 талона, доверие 2, партии 2, выезды 0. Третья самостоятельная сдача закрыта |
+| 14–22 | У южного поста через janitor предложить выезд. Подвести уборщика к терминалу, через worker принять. Снова подвести заключённого к посту, через guard оформить конвой. У приёмника с новой парой попробовать сдачу без конвоира, затем подвести обоих сотрудников и сдать через worker. Подать ходатайство на терминале | При отсутствии участника предметы сохраняются. После сдачи выездов 1, партии 2, баланс 3. Без нового листа и выплаты. Таймер не меняется. Если выезд пропущен, сравнивать дальше с фактическим значением |
+| 22–26 | Открыть лавку, выполнить release, попробовать старый выбор и выполнить detain. Сверить status. Через select 2 и worker открыть терминал, затем вернуть select 1 и worker | Нет выдачи после освобождения. У первой записи те же счётчики и баланс, ходатайство отозвано. Вторая остаётся с нулевым балансом |
+| 26–30 | Выполнить reset и status для первой записи. Снять постороннее с тестовых тел, освободить руки, выполнить back и cleanup. Записать результат в #3 | Сброс обнуляет только выбранную запись. Исходное тело доступно, экипаж и его вещи сохранены. При отказе очистки не удалять всё вокруг, начать новый тестовый раунд |
 
-Команды в таблице вводить с префиксом `prisonlab`. В отчёт внести SHA, карту, язык, длительность, ожидание, факт и пропуски. Смена тела и станции отдельно покрывается сценариями `live-dna` и `station-return` в исходниках теста. Select меняет запись и не имитирует смену ДНК. Тест станции меняет принадлежность сетки и отправляет запрос в отсутствие исходной станции. Переезд без единого запроса этим не проверяется.
+**Отчёт** — SHA, версия SDK, карта, длительность, результат по строкам «прошло / сбой / пропуск», шаги и снимок первого расхождения. Кость, нагреватель, потеря бумаг, смена ДНК и сетевые гонки в эти 30 минут не входят. Ниже сохранены отдельные сценарии для повторной диагностики. Игровая приёмка остаётся открытой до отчёта владельца.
 
-### Воспроизведение целевых тестов
+### Отдельная диагностика двух сбоев R1
 
-Из подготовленного репозитория с подмодулями и SDK проекта выполнить на R4 команду ниже. Ожидаются 16 случаев без пропусков. Фактический результат пока отсутствует.
+Выполнять вне игрового таймера после сборки. Для точного сравнения подготовить раздельные чистые копии через `git clone https://github.com/T3M4Z/RedStar.git ИМЯ_КАТАЛОГА`, в каждой выбрать `git switch --detach SHA` и повторить подготовку и сборку выше. Для контроля брать `e480aaed78e2a1523c0e53fc65ffe3fc794c5248`, для R1 — `cabd94887ad17c35336069ab49bae58e6b6f09ef`, для R4 — SHA в начале страницы. Использовать одинаковую ОС, SDK и параметры. Сверить подмодули. В каждой копии сохранить отдельные результаты.
 
 ```sh
-dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --filter "FullyQualifiedName~CorrectionalLaborTest" --logger "trx;LogFileName=brig.trx" --results-directory results -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
+dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --no-build --list-tests > discovered.txt
+dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --no-build --filter "FullyQualifiedName~TestInjurableComponentOwnersCanTakeDamage|FullyQualifiedName~ValidateMobThresholds" --logger "trx;LogFileName=damage.trx" --results-directory results -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
 ```
+
+Фильтр намеренно берёт все случаи ValidateMobThresholds. Проверить наличие BaseSpeciesMobNoCrawl в discovered.txt, а OrganBase искать в сообщении цикла TestInjurableComponentOwnersCanTakeDamage. Если фильтр прошёл, повторить полный набор для сравнения с порядком выполнения в CI.
+
+```sh
+dotnet test Content.Tests/Content.Tests.csproj -c DebugOpt --no-build -- NUnit.ConsoleOut=0
+dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj -c DebugOpt --no-build --logger "trx;LogFileName=full.trx" --results-directory results -- NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed
+```
+
+Для сопоставления с CI перед интеграционными тестами можно выставить `$env:DOTNET_gcServer = '1'` в PowerShell или `export DOTNET_gcServer=1` в Bash. Не смешивать разные режимы в сравнении. Записать SHA, версии, число найденных тестов, имена упавших и сообщения в [#19](https://github.com/T3M4Z/RedStar/issues/19).
 
 ## Дополнение R3 · 18.12.2026
 
