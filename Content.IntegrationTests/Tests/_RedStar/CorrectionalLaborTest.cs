@@ -72,15 +72,21 @@ public sealed class CorrectionalLaborTest : InteractionTest
             var first = ledger.Orders.Values.Single(o => o.Account.Balance == 0);
             Assert.That(labor.RunLab(default, admin, ["balance", "4"]), Is.False);
             Assert.That(labor.RunLab(default, admin, ["balance", "3"]), Is.True);
+            string Output(int selected, int batches, int escorted) => loc.GetString("rs-labor-lab-output",
+                ("selected", selected), ("total", two ? 2 : 1), ("batches", batches), ("escorted", escorted));
+            first.Account.Pressed = 2;
+            first.Account.EscortDelivered = true;
             var revision = first.Revision;
             var summary = loc.GetString("rs-labor-summary", ("balance", 3), ("trust", 0));
             Assert.That(labor.RunLab(default, admin, ["status"], out var active), Is.True);
             Assert.That(active, Does.Contain(summary));
+            Assert.That(active, Does.Contain(Output(1, 2, 1)));
             Assert.That(active, Does.Contain(loc.GetString("rs-labor-free")));
             Assert.That(first.Revision, Is.EqualTo(revision));
             Assert.That(first.Account.Balance, Is.EqualTo(3));
             Assert.That(labor.RunLab(default, admin, ["release"]), Is.True);
             Assert.That(labor.RunLab(default, admin, ["status"], out var inactive), Is.True);
+            Assert.That(inactive, Does.Contain(Output(1, 2, 1)));
             Assert.That(inactive, Does.EndWith(summary + "\n" + loc.GetString("rs-labor-lab-inactive")));
             Assert.That(ledger.Orders.Count, Is.EqualTo(two ? 1 : 0));
             Assert.That(labor.RunLab(default, admin, ["detain"]), Is.True);
@@ -88,10 +94,12 @@ public sealed class CorrectionalLaborTest : InteractionTest
             Assert.That(labor.RunLab(default, admin, ["reset"]), Is.True);
             Assert.That(ledger.Orders.Values.Single(o => o.Dna == first.Dna).Account.Balance, Is.Zero);
             Assert.That(labor.RunLab(default, admin, ["status"], out var reset), Is.True);
+            Assert.That(reset, Does.Contain(Output(1, 0, 0)));
             if (two)
             {
                 Assert.That(labor.RunLab(default, admin, ["select", "2"]), Is.True);
                 Assert.That(labor.RunLab(default, admin, ["status"], out var other), Is.True);
+                Assert.That(other, Does.Contain(Output(2, 0, 0)));
                 Assert.That(other, Does.Contain(loc.GetString("rs-labor-summary", ("balance", 2), ("trust", 0))));
             }
 

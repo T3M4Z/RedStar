@@ -84,3 +84,4 @@ ent-RS14PrisonWorkshop = brig recycling press
 rs-labor-press-info = One salty and one sweet wrapper make one steel sheet. Batches left: { $left }. Only the first cleanup pays. At zero, escorted deliveries give no steel.
 rs-labor-press = Press another pair (steel only, no voucher)
 rs-labor-pair-ready = Pair ready. Submitting will consume both wrappers.
+rs-labor-lab-output = Record { $selected }/{ $total } · Batches produced { $batches } · Escorted deliveries { $escorted }

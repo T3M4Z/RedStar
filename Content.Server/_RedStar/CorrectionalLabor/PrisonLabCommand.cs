@@ -140,7 +140,11 @@ public sealed partial class CorrectionalLaborSystem
                 if (!ledger.Accounts.TryGetValue(inmate.Dna, out var account))
                     return false;
 
-                var summary = inmate.Dna + "\n" + Loc.GetString("rs-labor-summary", ("balance", account.Balance), ("trust", account.Trust));
+                var summary = inmate.Dna + "\n" +
+                    Loc.GetString("rs-labor-lab-output",
+                        ("selected", lab.Selected + 1), ("total", lab.Inmates.Count),
+                        ("batches", account.Pressed), ("escorted", account.EscortDelivered ? 1 : 0)) +
+                    "\n" + Loc.GetString("rs-labor-summary", ("balance", account.Balance), ("trust", account.Trust));
                 if (!ledger.Orders.TryGetValue(inmate.Key.Id, out var active))
                 {
                     report = summary + "\n" + Loc.GetString("rs-labor-lab-inactive");
