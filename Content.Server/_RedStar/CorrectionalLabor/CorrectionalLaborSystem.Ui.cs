@@ -40,7 +40,7 @@ public sealed partial class CorrectionalLaborSystem
             return new PrisonPage(0) { Details = Loc.GetString("rs-labor-range") };
 
         // Recreate options from current server data. An old index must never select a new inmate or product.
-        var current = BuildPage(device, comp.Device, actor, station);
+        var current = BuildPage(device, comp.Device, actor, station, request.Index < 0);
         if (request.Index >= 0)
         {
             var index = request.Index;
@@ -52,7 +52,7 @@ public sealed partial class CorrectionalLaborSystem
                 old.Item == fresh.Item)
             {
                 execute();
-                current = BuildPage(device, comp.Device, actor, station);
+                current = BuildPage(device, comp.Device, actor, station, false);
             }
             else
                 current.Page.Details = Loc.GetString("rs-labor-expired") + "\n" + current.Page.Details;
@@ -62,7 +62,8 @@ public sealed partial class CorrectionalLaborSystem
         return current.Page;
     }
 
-    private PrisonSession BuildPage(EntityUid device, PrisonDevice kind, EntityUid actor, EntityUid station)
+    private PrisonSession BuildPage(EntityUid device, PrisonDevice kind, EntityUid actor, EntityUid station,
+        bool allowHandover)
     {
         var session = new PrisonSession(++_nextTicket);
         var page = session.Page;
@@ -78,7 +79,8 @@ public sealed partial class CorrectionalLaborSystem
 
         if (!TryGetDetaineeRecord(device, actor, out var key) ||
             !ledger.Orders.TryGetValue(key.Id, out var order) || !MatchesWorker(actor, order) ||
-            !TryBindFiledWorker(actor, station, order))
+            order.Account.Filed && order.Worker != actor &&
+            (!allowHandover || !TryBindFiledWorker(actor, station, order)))
             return session;
 
         var account = order.Account;

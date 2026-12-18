@@ -94,8 +94,16 @@ public sealed partial class CorrectionalLaborSystem
 
     private bool MatchesWorker(EntityUid user, CorrectionalLaborOrder order)
     {
-        return TryComp<DnaComponent>(user, out var dna) && dna.DNA == order.Dna &&
-               (!order.Worker.IsValid() || order.Worker == user || TerminatingOrDeleted(order.Worker));
+        if (!TryComp<DnaComponent>(user, out var dna) || dna.DNA != order.Dna)
+            return false;
+
+        if (!order.Worker.IsValid() || order.Worker == user || TerminatingOrDeleted(order.Worker))
+            return true;
+
+        // A trip to another grid or a temporarily missing DNA component is not a handover.
+        // Leave unfiled papers bound to the original body until reissue is safe.
+        return order.Account.Filed && TryComp<DnaComponent>(order.Worker, out var previous) &&
+               !string.IsNullOrWhiteSpace(previous.DNA) && previous.DNA != order.Dna;
     }
 
     // A filed order has no more paperwork to reissue. Bind its successor only
