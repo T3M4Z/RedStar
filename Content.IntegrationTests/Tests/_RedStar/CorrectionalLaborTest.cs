@@ -477,6 +477,44 @@ public sealed class CorrectionalLaborTest : InteractionTest
                 deliver();
                 Assert.That(account.EscortDelivered, Is.False);
                 Assert.That(access.TrySetTags(guard, ["Brig"]), Is.True);
+                var staleDelivery = GetAction(label);
+                Assert.That(access.TrySetTags(sponsor, []), Is.True);
+                staleDelivery();
+                Assert.That(account.EscortDelivered, Is.False);
+                Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                Assert.That(access.TrySetTags(sponsor, ["Janitor"]), Is.True);
+
+                var oldTeam = GetAction(label);
+                GetAction("rs-labor-cancel")();
+                Assert.That(order.Sponsor.IsValid(), Is.False);
+                Assert.That(order.Escort.IsValid(), Is.False);
+                if (route == "contract")
+                    Assert.That(Open(recycler, worker).Rows.Any(row => row.Text.Contains(loc.GetString("rs-labor-recycle"))), Is.True);
+
+                var substitute = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<AccessComponent>(substitute);
+                Assert.That(access.TrySetTags(substitute, ["Janitor"]), Is.True);
+                GetAction("rs-labor-contract", substitute)();
+                Assert.That(order.Accepted, Is.False);
+                GetAction("rs-labor-accept")();
+                var relief = SEntMan.SpawnAttachedTo("InteractionTestMob", MapData.GridCoords);
+                SEntMan.EnsureComponent<AccessComponent>(relief);
+                Assert.That(access.TrySetTags(relief, ["Brig"]), Is.True);
+                GetAction("rs-labor-escort", relief)();
+                oldTeam();
+                Assert.That(account.EscortDelivered, Is.False);
+                Assert.That(HandSys.IsHolding(worker, bag), Is.True);
+                Assert.That(HandSys.IsHolding(worker, wrapper), Is.True);
+                var invalidated = GetAction(label);
+                SEntMan.QueueDeleteEntity(route == "contract" ? relief : substitute);
+                invalidated();
+                Assert.That(account.EscortDelivered, Is.False);
+                Assert.That(account.Balance, Is.EqualTo(route == "contract" ? 0 : 1));
+                GetAction("rs-labor-cancel")();
+                GetAction("rs-labor-contract", sponsor)();
+                GetAction("rs-labor-accept")();
+                GetAction("rs-labor-escort", guard)();
                 GetAction(label)();
                 Assert.That(account.EscortDelivered, Is.True);
                 Assert.That(Open(staff, sponsor).Rows.Any(row => row.Text.Contains(loc.GetString("rs-labor-contract"))), Is.False);

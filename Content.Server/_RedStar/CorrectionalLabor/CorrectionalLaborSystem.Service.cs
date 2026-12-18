@@ -1,5 +1,6 @@
 using Content.Shared.Access.Systems;
 using Content.Shared.Interaction;
+using Content.Shared.Mobs.Systems;
 
 namespace Content.Server._RedStar.CorrectionalLabor;
 
@@ -7,10 +8,12 @@ public sealed partial class CorrectionalLaborSystem
 {
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
 
     private bool StaffPresent(EntityUid actor, EntityUid worker, bool security)
     {
         if (!actor.IsValid() || actor == worker || TerminatingOrDeleted(actor) ||
+            EntityManager.IsQueuedForDeletion(actor) || _mobState.IsIncapacitated(actor) ||
             _station.GetOwningStation(actor) != _station.GetOwningStation(worker) ||
             !_interaction.InRangeUnobstructed(actor, worker) ||
             TryGetDetaineeRecord(actor, actor, out _))
